@@ -554,11 +554,6 @@
   table.list tbody tr:hover td{background:#fff8e1}
   table.list tr.sel td{background:#fff0b3;font-weight:700}
   table.list tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--ink)}
-  .pwa-note {
-    margin: 0 0 12px; padding: 8px 12px; color: #36362f; background: #fffbea;
-    border: 1px solid #e6ddb0; border-radius: 10px; font-size: .82rem; line-height: 1.35;
-  }
-  .pwa-note strong { color: #28251b; }
 </style>
 </head>
 <body>
@@ -597,8 +592,7 @@
     </div>
   </header>
 
-  <p class="pwa-note"><strong>Versión de prueba.</strong> Tarifas y distancias sin verificar.
-    <span id="offlineStatus" role="status"></span></p>
+  <span id="offlineStatus" hidden></span>
 
   <div class="grid">
     <!-- 1. Calculadora unificada -->
