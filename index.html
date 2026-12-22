@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f5b800">
+<title>Tarifas de taxi · Mallorca</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<style>
+  :root{
+    --bg:#f6f6f2;
+    --card:#fff;
+    --ink:#151513;
+    --muted:#6d6d66;
+    --line:#e6e4dc;
+    --accent:#f5b800;
+    --night:#141414;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  .wrap{
+    max-width:960px;
+    margin:0 auto;
+    padding:24px 16px 56px;
+  }
+
+  /* Cabecera centrada (.hero) */
+  header.hero{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    gap:10px;
+    margin-bottom:18px;
+  }
+  .logo-wrap{
+    width:84px;
+    height:84px;
+    flex:0 0 84px;
+    border-radius:50%;
+    overflow:hidden;
+    box-shadow:0 6px 18px rgba(20,20,20,.12);
+    background:#f5f5f5;
+    display:grid;
+    place-items:center;
+  }
+  .logo{
+    width:84px;
+    height:84px;
+    display:block;
+    border-radius:50%;
+    object-fit:cover;
+    border:2px solid var(--line);
+    background:#f5f5f5;
+  }
+  .logo-fallback{
+    width:84px;
+    height:84px;
+    display:none;
+  }
+  h1{
+    font-size:1.45rem;
+    line-height:1.15;
+    margin:0;
+    letter-spacing:-.01em;
+    color:var(--ink);
+  }
+  .sub{
+    margin:2px 0 0;
+    color:var(--muted);
+    font-size:.98rem;
+    font-weight:700;
+  }
+  h2{
+    font-size:.74rem;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    color:var(--muted);
+    margin:0 0 12px;
+    font-weight:700;
+  }
+
+  /* Desplegable de origen */
+  .origin-picker{
+    position:relative;
+    width:min(100%,420px);
+    margin:8px auto 0;
+    z-index:40;
+  }
+  .origin-trigger{
+    width:100%;
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:13px 16px;
+    border-radius:14px;
+    border:1.5px solid var(--ink);
+    background:linear-gradient(135deg,#ffd83d,var(--accent));
+    color:var(--ink);
+    font:inherit;
+    font-size:.96rem;
+    font-weight:700;
+    cursor:pointer;
+    box-shadow:0 8px 18px -12px rgba(20,20,20,.55);
+    touch-action:manipulation;
+    text-align:left;
+  }
+  .origin-trigger .burger{
+    display:inline-flex;
+    flex-direction:column;
+    gap:3px;
+    width:18px;
+    flex:0 0 18px;
+  }
+  .origin-trigger .burger span{
+    display:block;
+    height:2px;
+    background:var(--ink);
+    border-radius:2px;
+  }
+  .origin-trigger .chev{
+    margin-left:auto;
+    font-size:.85rem;
+    transition:transform .16s ease;
+  }
+  .origin-picker.open .origin-trigger .chev{
+    transform:rotate(180deg);
+  }
+  .origin-menu{
+    display:none;
+    flex-direction:column;
+    gap:8px;
+    margin-top:10px;
+    padding:10px;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:16px;
+    box-shadow:0 18px 34px -18px rgba(20,20,20,.35);
+  }
+  .origin-picker.open .origin-menu{
+    display:flex;
+  }
+  .origin-option{
+    width:100%;
+    padding:12px 14px;
+    border-radius:12px;
+    border:1px solid var(--line);
+    background:#fff;
+    color:var(--ink);
+    font:inherit;
+    font-size:.92rem;
+    font-weight:600;
+    text-align:left;
+    cursor:pointer;
+    touch-action:manipulation;
+    transition:.14s;
+  }
+  .origin-option:hover{
+    border-color:#e0a800;
+    background:#fff9e2;
+  }
+  .origin-option.on{
+    background:#fff0b3;
+    border-color:#e0a800;
+    font-weight:700;
+  }
+
+  /* Tarjetas */
+  .grid{
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+    align-items:stretch;
+  }
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:18px;
+    box-shadow:0 1px 2px rgba(20,20,20,.05);
+    overflow:visible;
+  }
+  #routeCard{position:relative;z-index:20}
+  #resultCard,#supCard,#tableCard{position:relative;z-index:1}
+
+  /* Selector de modo */
+  .seg{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-bottom:14px;
+  }
+  .seg button{
+    border:1px solid var(--line);
+    background:#fff;
+    border-radius:999px;
+    padding:8px 14px;
+    font:inherit;
+    font-size:.84rem;
+    color:var(--ink);
+    cursor:pointer;
+    touch-action:manipulation;
+    transition:.15s;
+  }
+  .seg button.on{
+    background:var(--accent);
+    border-color:var(--ink);
+    font-weight:700;
+  }
+
+  .lbl{
+    display:block;
+    font-size:.8rem;
+    color:var(--muted);
+    margin-bottom:6px;
+    font-weight:600;
+  }
+  .inp{
+    position:relative;
+    display:block;
+  }
+  input[type=number],input[type=text]{
+    width:100%;
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:11px 12px;
+    font:inherit;
+    font-size:.96rem;
+    background:#fff;
+    color:var(--ink);
+    -moz-appearance:textfield;
+    appearance:none;
+  }
+  input[type=number]::-webkit-outer-spin-button,
+  input[type=number]::-webkit-inner-spin-button{
+    -webkit-appearance:none;
+    margin:0;
+  }
+  input:focus{
+    outline:none;
+    border-color:#e0a800;
+    box-shadow:0 0 0 3px rgba(245,184,0,.28);
+  }
+  .inp input{padding-right:44px}
+  .unit{
+    position:absolute;
+    right:12px;
+    top:50%;
+    transform:translateY(-50%);
+    font-size:.82rem;
+    color:var(--muted);
+    pointer-events:none;
+  }
+
+  /* Chips de km (estrictamente 10, 15, 20 km) */
+  .chips{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    margin-top:10px;
+  }
+  .chips button{
+    border:1px solid var(--line);
+    background:#fff;
+    border-radius:999px;
+    padding:8px 14px;
+    font:inherit;
+    font-size:.84rem;
+    color:var(--ink);
+    cursor:pointer;
+    touch-action:manipulation;
+    transition:.15s;
+  }
+  .chips button.on{
+    background:#fff0b3;
+    border-color:#e0a800;
+    font-weight:700;
+  }
+
+  /* Autocompletado */
+  .combo{
+    position:relative;
+    display:block;
+    z-index:30;
+  }
+  .suggest{
+    position:absolute;
+    z-index:1000;
+    left:0;
+    right:0;
+    top:calc(100% + 6px);
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:12px;
+    box-shadow:0 18px 40px -18px rgba(20,20,20,.45);
+    overflow-y:auto;
+    display:none;
+    max-height:280px;
+  }
+  .suggest.open{display:block}
+  .suggest button{
+    display:flex;
+    justify-content:space-between;
+    gap:12px;
+    width:100%;
+    border:0;
+    background:#fff;
+    padding:11px 14px;
+    font:inherit;
+    font-size:.9rem;
+    color:var(--ink);
+    cursor:pointer;
+    text-align:left;
+    border-bottom:1px solid #f2f0ea;
+    touch-action:manipulation;
+  }
+  .suggest button:last-child{border-bottom:0}
+  .suggest button:hover,.suggest button.active{background:#fff7dd}
+  .sug-km{
+    color:var(--muted);
+    font-size:.8rem;
+    font-variant-numeric:tabular-nums;
+    white-space:nowrap;
+  }
+
+  .dest{
+    margin-top:12px;
+    background:#fff9e6;
+    border:1px solid #f0e3b5;
+    border-radius:12px;
+    padding:12px 14px;
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+  .dest b{font-size:1rem}
+  .dest span{
+    color:var(--muted);
+    font-size:.85rem;
+    font-variant-numeric:tabular-nums;
+  }
+
+  /* Tarjetas de resultado */
+  .tiles{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+    margin-top:4px;
+  }
+  @media (max-width:520px){
+    .tiles{grid-template-columns:1fr}
+  }
+  .tile{
+    border-radius:14px;
+    padding:14px 15px;
+    border:1.5px solid var(--line);
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+  }
+  .tile .tname{
+    font-size:.76rem;
+    font-weight:700;
+    letter-spacing:.02em;
+    display:flex;
+    align-items:center;
+    gap:7px;
+    flex-wrap:wrap;
+  }
+  .tile .tprice{
+    font-size:1.95rem;
+    font-weight:800;
+    letter-spacing:-.02em;
+    font-variant-numeric:tabular-nums;
+  }
+  /* Tarifa 1 Diurna */
+  .tile.day{
+    background:var(--accent);
+    border-color:var(--ink);
+    color:var(--ink);
+    box-shadow:0 12px 24px -18px rgba(20,20,20,.65);
+  }
+  .tile.day .tname{color:rgba(21,21,19,.85)}
+  /* Tarifa 2 Noche / Festivo SIEMPRE forzada a negro #141414 */
+  .tile.night,
+  .tile.night.now{
+    background:#141414 !important;
+    border-color:#141414 !important;
+    color:#ffffff !important;
+    box-shadow:0 12px 24px -18px rgba(20,20,20,.75);
+  }
+  .tile.night .tname,
+  .tile.night.now .tname,
+  .tile.night .tprice,
+  .tile.night.now .tprice,
+  .tile.night .tdesc,
+  .tile.night.now .tdesc{
+    color:#ffffff !important;
+  }
+  .pill{
+    font-size:.62rem;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    background:#141414;
+    color:var(--accent);
+    padding:2px 7px;
+    border-radius:999px;
+    font-weight:700;
+  }
+  .tile.night .pill{
+    background:var(--accent);
+    color:#141414;
+  }
+
+  /* Desglose */
+  .brk{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:14px;
+    font-size:.9rem;
+  }
+  .brk th{
+    font-size:.68rem;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    color:var(--muted);
+    font-weight:700;
+    text-align:right;
+    padding:0 8px 7px;
+  }
+  .brk th:first-child{text-align:left;padding-left:0}
+  .brk td{
+    padding:8px;
+    border-top:1px solid #f0eee7;
+    text-align:right;
+    font-variant-numeric:tabular-nums;
+    white-space:nowrap;
+  }
+  .brk td:first-child{
+    text-align:left;
+    padding-left:0;
+    color:#3a3a35;
+    white-space:normal;
+  }
+  .brk tr.tot td{
+    font-weight:800;
+    border-top:2px solid var(--ink);
+    color:var(--ink);
+  }
+
+  /* Suplementos */
+  .checks{
+    display:grid;
+    gap:10px;
+    margin-top:6px;
+  }
+  .check{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:10px 12px;
+    border:1px solid var(--line);
+    border-radius:10px;
+    background:#fff;
+    font-size:.88rem;
+    cursor:pointer;
+    user-select:none;
+    touch-action:manipulation;
+  }
+  .check input{
+    width:18px;
+    height:18px;
+    accent-color:var(--accent);
+    margin:0;
+    flex:0 0 auto;
+  }
+  .check .amt{
+    margin-left:auto;
+    color:var(--muted);
+    font-size:.82rem;
+    font-variant-numeric:tabular-nums;
+    white-space:nowrap;
+  }
+  .check:has(input:checked){
+    border-color:#e0a800;
+    background:#fff6d6;
+  }
+  .check select{
+    margin-left:auto;
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:6px 10px;
+    font:inherit;
+    font-size:.84rem;
+    background:#fff;
+    color:var(--ink);
+  }
+
+  /* Tabla de destinos */
+  .tbar{
+    display:flex;
+    gap:10px;
+    align-items:center;
+    margin-bottom:12px;
+    flex-wrap:wrap;
+  }
+  .tbar .inp{flex:1;min-width:180px}
+  .count{
+    font-size:.8rem;
+    color:var(--muted);
+    white-space:nowrap;
+  }
+  .tblwrap{
+    max-height:440px;
+    overflow:auto;
+    border-radius:10px;
+    border:1px solid var(--line);
+  }
+  table.list{
+    width:100%;
+    border-collapse:collapse;
+    font-size:.88rem;
+  }
+  table.list th{
+    position:sticky;
+    top:0;
+    background:#fbfaf5;
+    font-size:.69rem;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    color:var(--muted);
+    font-weight:700;
+    text-align:right;
+    padding:9px 10px;
+    z-index:1;
+  }
+  table.list th:first-child{text-align:left}
+  table.list td{
+    padding:9px 10px;
+    border-top:1px solid #f2f0ea;
+    text-align:right;
+    font-variant-numeric:tabular-nums;
+    white-space:nowrap;
+  }
+  table.list td:first-child{text-align:left;white-space:normal}
+  table.list tbody tr{cursor:pointer}
+  table.list tbody tr:hover td{background:#fff8e1}
+  table.list tr.sel td{background:#fff0b3;font-weight:700}
+  table.list tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--ink)}
+  .pwa-note {
+    margin: 0 0 12px; padding: 8px 12px; color: #36362f; background: #fffbea;
+    border: 1px solid #e6ddb0; border-radius: 10px; font-size: .82rem; line-height: 1.35;
+  }
+  .pwa-note strong { color: #28251b; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Cabecera centrada -->
+  <header class="hero">
+    <div class="logo-wrap" aria-label="Taxi Mallorca">
+      <img
+        id="logoImg"
+        src="./icon-192.png"
+        alt="Taxi Mallorca"
+        class="logo"
+        onerror="this.style.display='none';document.getElementById('logoFallback').style.display='block';"
+      />
+      <!-- Emblema circular bicolor sin texto (respaldo SVG idéntico) -->
+      <svg id="logoFallback" class="logo-fallback" viewBox="0 0 200 200" role="img" aria-label="Emblema circular bicolor sin texto">
+        <defs>
+          <clipPath id="taxiClip">
+            <circle cx="100" cy="100" r="96" />
+          </clipPath>
+        </defs>
+        <g clip-path="url(#taxiClip)">
+          <rect x="0" y="0" width="200" height="100" fill="#2b0644" />
+          <rect x="0" y="100" width="200" height="100" fill="#f7e828" />
+          <g fill="#d9241b">
+            <rect x="14" y="100" width="16" height="100" />
+            <rect x="46" y="100" width="16" height="100" />
+            <rect x="78" y="100" width="16" height="100" />
+            <rect x="110" y="100" width="16" height="100" />
+            <rect x="142" y="100" width="16" height="100" />
+            <rect x="174" y="100" width="16" height="100" />
+          </g>
+          <line x1="0" y1="100" x2="200" y2="100" stroke="#ffffff" stroke-width="3" />
+        </g>
+        <circle cx="100" cy="100" r="96" fill="none" stroke="#e6e4dc" stroke-width="4" />
+      </svg>
+    </div>
+
+    <div>
+      <h1>Tarifas de taxi</h1>
+      <p class="sub">Mallorca</p>
+    </div>
+
+    <!-- Desplegable de origen -->
+    <div class="origin-picker" id="originPicker">
+      <button type="button" class="origin-trigger" id="originTrigger" aria-expanded="false" aria-controls="originMenu">
+        <span class="burger" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span id="originLabel">Origen: Palma (Centro)</span>
+        <span class="chev" aria-hidden="true">▾</span>
+      </button>
+      <div class="origin-menu" id="originMenu" role="listbox" aria-label="Origen del servicio">
+        <button type="button" class="origin-option on" data-origin="palma">Palma (Centro)</button>
+        <button type="button" class="origin-option" data-origin="aero">Aeropuerto</button>
+        <button type="button" class="origin-option" data-origin="puerto">Puerto</button>
+        <button type="button" class="origin-option" data-origin="otros">Otros municipios</button>
+      </div>
+    </div>
+  </header>
+
+  <p class="pwa-note"><strong>Versión de prueba.</strong> Tarifas y distancias sin verificar.
+    <span id="offlineStatus" role="status"></span></p>
+
+  <div class="grid">
+    <!-- 1. Calculadora unificada -->
+    <section class="card" id="routeCard">
+      <h2>Calculadora</h2>
+
+      <div class="seg" id="modeSeg">
+        <button type="button" data-mode="km" class="on">Por kilómetros</button>
+        <button type="button" data-mode="dest">Buscar destino</button>
+      </div>
+
+      <div id="kmMode">
+        <label class="field">
+          <span class="lbl">Kilómetros del trayecto</span>
+          <span class="inp"><input id="ikm" type="number" min="0" step="0.1" inputmode="decimal" value="10"><span class="unit">km</span></span>
+        </label>
+        <div class="chips" id="ichips">
+          <button type="button" data-km="10" class="on">10 km</button>
+          <button type="button" data-km="15">15 km</button>
+          <button type="button" data-km="20">20 km</button>
+        </div>
+        <div class="dest" id="kmInfo"><b>10,0 km</b><span>desde Palma (Centro)</span></div>
+      </div>
+
+      <div id="destMode" hidden>
+        <label class="field">
+          <span class="lbl">Buscar destino</span>
+          <span class="combo">
+            <span class="inp"><input id="search" type="text" placeholder="Escribe un destino… (p. ej. Andratx)" autocomplete="off" spellcheck="false" aria-autocomplete="list" aria-controls="suggest"></span>
+            <span class="suggest" id="suggest" role="listbox"></span>
+          </span>
+        </label>
+        <div class="dest" id="destInfo"><b>—</b><span>Escribe y elige un destino de la lista</span></div>
+      </div>
+    </section>
+
+    <!-- 2. Precio al cliente -->
+    <section class="card" id="resultCard" aria-live="polite">
+      <h2>Precio al cliente</h2>
+      <div class="tiles" id="tiles"></div>
+      <table class="brk" id="brk"></table>
+    </section>
+
+    <!-- 3. Suplementos -->
+    <section class="card" id="supCard">
+      <h2>Suplementos</h2>
+      <div class="checks">
+        <label class="check"><input type="checkbox" id="iPhone"><span>Emisora (radio/teléfono)</span><span class="amt">+1,15 €</span></label>
+        <label class="check" id="aptRow"><input type="checkbox" id="iApt"><span>Origen o destino aeropuerto o puerto</span><span class="amt">+4,65 €</span></label>
+        <label class="check"><span>Pasajeros</span>
+          <select id="iPax">
+            <option value="0">Hasta 4 (0,00 €)</option>
+            <option value="3">5 o 6 (+3,00 €)</option>
+            <option value="6">7 o 8 (+6,00 €)</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="iNav"><span>Navidad o Año Nuevo</span><span class="amt">+4,75 €</span></label>
+        <label class="check"><input type="checkbox" id="iM1"><span>Montaña 1: Sa Calobra, Cala Tuent o Cap de Formentor</span><span class="amt">+8,52 €</span></label>
+        <label class="check"><input type="checkbox" id="iM2"><span>Montaña 2: Banyalbufar, Estellencs, Deià por Sóller, cala Deià, Sa Marina de Valldemossa, Escorca, Orient y Coll de Sóller</span><span class="amt">+4,26 €</span></label>
+      </div>
+    </section>
+
+    <!-- 4. Destinos -->
+    <section class="card" id="tableCard">
+      <h2 id="tableTitle">Destinos</h2>
+      <div class="tbar">
+        <span class="inp"><input id="filter" type="text" placeholder="Buscar destino…" autocomplete="off" spellcheck="false"></span>
+        <span class="count" id="count"></span>
+      </div>
+      <div class="tblwrap">
+        <table class="list">
+          <thead><tr><th>Destino</th><th>km</th><th>T1 Diurna</th><th>T2 Noche/Fest.</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  // Tarifas oficiales 2027 · BOIB núm. 155
+  var ORIG = {
+    palma: {label:"Palma (Centro)",   b1:2.50,  b2:2.85,  r1:1.25, r2:1.45, isTarifa5:false, kmOnly:false},
+    aero:  {label:"Aeropuerto",       b1:17.65, b2:17.65, r1:1.25, r2:1.45, isTarifa5:true,  franchiseKm:7, kmOnly:false},
+    puerto:{label:"Puerto",           b1:7.15,  b2:7.50,  r1:1.25, r2:1.45, isTarifa5:false, kmOnly:false},
+    otros: {label:"Otros municipios", b1:2.50,  b2:2.85,  r1:1.25, r2:1.45, isTarifa5:false, kmOnly:true}
+  };
+
+  var SUP = {
+    emisora:1.15,
+    apt:4.65,
+    nav:4.75,
+    m1:8.52,
+    m2:4.26
+  };
+
+  // Distancias EXACTAS [Palma (Centro), Aeropuerto, Puerto]
+  var EXACT_KM = {
+    "Alaró":[28,31,35],
+    "Alcudia":[60,60,64],
+    "Alfabia (Jardines)":[20,26,24],
+    "Algaida":[24,23,27],
+    "Andratx":[29,41,27],
+    "Arenal":[17,13,20],
+    "Artá":[72,71,76],
+    "Banyalbufar":[29,36,32],
+    "Binissalem":[28,30,33],
+    "Bunyola":[21,24,23],
+    "Cala Millor":[72,71,75],
+    "Cala Ratjada":[82,81,86],
+    "Calviá":[20,31,17],
+    "Campos":[38,35,42],
+    "Can Picafort":[61,58,67],
+    "Capdepera":[79,78,82],
+    "Colonia de Sant Jordi":[53,49,57],
+    "Deiá":[32,37,35],
+    "Esporles":[19,25,22],
+    "Felanitx":[52,46,54],
+    "Formentor":[70,75,78],
+    "Inca":[31,35,39],
+    "Llucmajor":[28,25,31],
+    "Magaluf":[19,29,16],
+    "Manacor":[52,51,56],
+    "Marratxí":[15,15,20],
+    "Paguera":[25,37,22],
+    "Palma Nova":[16,27,13],
+    "Pollença":[55,65,63],
+    "Port de Alcudia":[58,61,64],
+    "Port de Andratx":[34,36,38],
+    "Port de Pollença":[62,66,69],
+    "Port de Soller":[33,37,35],
+    "Sa Calobra":[65,68,67],
+    "Sa Mola (Andratx)":[35,37,39],
+    "Santa Ponça":[22,34,19],
+    "Santanyi":[53,49,57],
+    "Sóller":[27,33,31],
+    "Valldemossa":[24,27,25]
+  };
+
+  // Catálogo completo de 191 destinos de tarifas desde Palma.pdf (grafía oficial: Andratx)
+  var DESTS = [
+    ["Alaró",28],["Alcudia",60],["Alfabia (Jardines)",20],["Algaida",24],["Alqueria Blanca",56],
+    ["Andratx",29],["Arenal",17],["Ariany",47],["Artá",72],["Aucanada",61],
+    ["Bahia Azul",24],["Bahia Grande",25],["Banyalbufar",29],["Baños de Sant Juan",48],["Bendinat",12],
+    ["Betlem",78],["Biniagual",29],["Biniali",26],["Biniamar",34],["Biniaraix",33],
+    ["Binibona",44],["Binissalem",28],["Búger",43],["Bunyola",21],["Ca's Catalá",10],
+    ["Ca's ConcoS",50],["Caimari",39],["Cala Agulla",82],["Cala Anguila",66],["Cala Antena",66],
+    ["Cala Barques-Cala Sant Vicenç",61],["Cala Blava",18],["Cala Bona",73],["Cala D'Or",65],["Cala Domingos",66],
+    ["Cala Egos",63],["Cala Esmeralda",64],["Cala Ferrera",66],["Cala Figuera (Calvia)",28],["Cala Figuera (Santanyí)",57],
+    ["Cala Fornells",26],["Cala Gat",82],["Cala Llamp",34],["Cala Llombards",57],["Cala Marsal",67],
+    ["Cala Mendía",66],["Cala Mesquida",84],["Cala Millor",72],["Cala Mondragó",59],["Cala Moreia",70],
+    ["Cala Morlanda",70],["Cala Murada",66],["Cala Pí",42],["Cala Ratjada",82],["Cala Romantica",65],
+    ["Cala Sant Vicenç",61],["Cala Santanyí",56],["Cala Serena",65],["Cala Tropicana",65],["Cala Tuent",67],
+    ["Cala Varques",64],["Cala Vinyes",20],["Calas de Mallorca",65],["Caló de sa Torre",62],["Calonge",60],
+    ["Calviá",20],["Camp de Mar",28],["Campanet",43],["Campos",38],["Can Picafort",61],
+    ["Canyamel",78],["Capdellá",24],["Capdepera",79],["Cas Catalá",10],["Cas Concos des Cavaller",50],
+    ["Caubet",24],["Colonia de Sant Jordi",53],["Colonia de Sant Pere",74],["Consell",26],["Costa d'en Blanes",12],
+    ["Costa de la Calma",21],["Costa de los Pinos",73],["Costitx",35],["Cuevas d'es Hams",63],["Cuevas de Artá",79],
+    ["Cuevas de Campanet",49],["Cuevas del Drach",67],["Cala Deià",35],["Deiá",32],["El Palmer",47],["El Toro",22],
+    ["Es Barcarés",56],["Es Llombards",55],["Esporles",19],["Estellens",37],["Felanitx",52],
+    ["Font de sa Cala",83],["Formentor",70],["Formentor (Faro)",77],["Fornalutx",35],["Galilea",22],
+    ["Gf Sta Ponsa",22],["Illetas",13],["Inca",31],["Lloret de Vista Alegre",35],["Lloseta",34],
+    ["Llubí",40],["Lluc (Escorca)",51],["Llucalcari",37],["Llucmajor",28],["Magaluf",19],
+    ["Mal Pas - Bonaire",59],["Manacor",52],["Mancor de la Vall",37],["María de la Salud",43],["Marineland",12],
+    ["Marratxí",15],["Montuïri",31],["Moscari",40],["Muro",48],["Orient",38],
+    ["Paguera",25],["Palma Nova",16],["Palmanyola",13],["Petra",49],["Pina",30],
+    ["Playa de Muro",58],["Playa de Son Moll",81],["Pollença",55],["Porreras",39],["Port de Alcudia",58],
+    ["Port de Andratx",34],["Port de Pollença",62],["Port de Soller",33],["Port de Valldemosa",30],["Port Nou",73],
+    ["Portals Nous",13],["Portals Vells",23],["Porto Colom",65],["Porto Cristo",65],["Porto Cristo Novo",67],
+    ["Porto Petro",62],["Pórtol",20],["Puig de Ros",22],["Puig de San Salvador",59],["Puig Major",52],
+    ["Puigpunyent",17],["Raixa",15],["Randa",30],["Ruberts",29],["S'Arracó",33],
+    ["S'Esglaieta",12],["S'Estanyol",40],["S'Horta",61],["S'Illot",69],["Sa Cabaneta",16],
+    ["Sa Calobra",65],["Sa Coma",70],["Sa Granja",24],["Sa Marina de Valldemossa",28],["Sa Mola (Andratx)",35],["Sa Pobla",45],
+    ["Sa Rapita",43],["San Juan",39],["San Telmo",37],["Sancellas",27],["Sant Llorenç des Cardasar",61],
+    ["Santa Eugenia",23],["Santa Margalida",49],["Santa María del Camí",18],["Santa Ponça",22],["Santanyi",53],
+    ["Santuari de Cura",36],["Selva",37],["Ses Covetes",50],["Ses Olleries",20],["Ses Salines",51],
+    ["Sineu",36],["Sol de Mallorca",22],["Sóller",27],["Son Amar",12],["Son Carrió",64],
+    ["Son Ferrer",20],["Son Massiá",59],["Son Moll",81],["Son Serra Marina",62],["Son Servera",68],
+    ["Son Termes",16],["Tolleric",26],["Torrenova",18],["Valldemossa",24],["Vallgonera",43],
+    ["Villafranca de Bonany",42]
+  ];
+
+  var state = {origin:"palma", mode:"km", dest:-1, manualKm:10, filter:"", sugIndex:-1};
+
+  function el(id){ return document.getElementById(id); }
+  function nf(n, d){ return new Intl.NumberFormat("es-ES",{minimumFractionDigits:d,maximumFractionDigits:d}).format(n); }
+  function eur(n){ return nf(n,2) + " €"; }
+  function r2(n){ return Math.round(n*100)/100; }
+  function norm(s){ return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[´`]/g,"'"); }
+
+  function kmFor(i, orig){
+    var name = DESTS[i][0];
+    var exact = EXACT_KM[name];
+    if (exact) {
+      if (orig === "palma") return exact[0];
+      if (orig === "aero") return exact[1];
+      if (orig === "puerto") return exact[2];
+    }
+    var base = DESTS[i][1];
+    if (orig === "aero") return base + 2;
+    if (orig === "puerto") return base + 4;
+    return base;
+  }
+
+  function extras(){
+    var phone = el("iPhone").checked ? SUP.emisora : 0;
+    var apt = (state.origin === "palma" && el("iApt").checked) ? SUP.apt : 0;
+    var pax = parseFloat(el("iPax").value) || 0;
+    var nav = el("iNav").checked ? SUP.nav : 0;
+    var m1 = el("iM1").checked ? SUP.m1 : 0;
+    var m2 = el("iM2").checked ? SUP.m2 : 0;
+    return {phone:phone, apt:apt, pax:pax, nav:nav, m1:m1, m2:m2, total:r2(phone+apt+pax+nav+m1+m2)};
+  }
+
+  function calcKm(km, orig, extrasTotal){
+    var o = ORIG[orig] || ORIG.palma;
+    if (o.isTarifa5) {
+      var extraKm = Math.max(0, km - o.franchiseKm);
+      return {
+        extraKm:extraKm,
+        km1:r2(extraKm*o.r1),
+        km2:r2(extraKm*o.r2),
+        t1:r2(o.b1+extraKm*o.r1+extrasTotal),
+        t2:r2(o.b2+extraKm*o.r2+extrasTotal)
+      };
+    }
+    return {
+      extraKm:km,
+      km1:r2(km*o.r1),
+      km2:r2(km*o.r2),
+      t1:r2(o.b1+km*o.r1+extrasTotal),
+      t2:r2(o.b2+km*o.r2+extrasTotal)
+    };
+  }
+
+  function nowIsDay(){
+    var d = new Date(), day = d.getDay(), h = d.getHours() + d.getMinutes()/60;
+    return (day>=1 && day<=5 && h>=7 && h<21);
+  }
+
+  function renderTiles(t1, t2){
+    var day = nowIsDay();
+    el("tiles").innerHTML =
+      '<div class="tile day'+(day?' now':'')+'"><span class="tname">Tarifa 1 · Diurna (L–V 7:00–21:00 h)'+(day?' <span class="pill">AHORA</span>':'')+'</span><span class="tprice">'+eur(t1)+'</span></div>' +
+      '<div class="tile night'+(!day?' now':'')+'"><span class="tname">Tarifa 2 · Noche / Festivo'+(!day?' <span class="pill">AHORA</span>':'')+'</span><span class="tprice">'+eur(t2)+'</span></div>';
+  }
+
+  function syncKmChips(){
+    var val = parseFloat(el("ikm").value);
+    document.querySelectorAll("#ichips button").forEach(function(btn){
+      btn.classList.toggle("on", isFinite(val) && parseFloat(btn.getAttribute("data-km")) === val);
+    });
+  }
+
+  function render(){
+    var o = ORIG[state.origin] || ORIG.palma;
+    el("originLabel").textContent = "Origen: " + o.label;
+    document.querySelectorAll(".origin-option").forEach(function(b){
+      b.classList.toggle("on", b.getAttribute("data-origin") === state.origin);
+    });
+
+    var kmOnly = !!o.kmOnly;
+    el("modeSeg").hidden = kmOnly;
+    el("tableCard").hidden = kmOnly;
+    el("aptRow").hidden = state.origin !== "palma";
+    if (state.origin !== "palma") el("iApt").checked = false;
+
+    var byKm = kmOnly || state.mode === "km";
+    var sup = extras();
+
+    document.querySelectorAll("#modeSeg button").forEach(function(b){
+      b.classList.toggle("on", b.getAttribute("data-mode") === (byKm ? "km" : "dest"));
+    });
+    el("destMode").hidden = byKm;
+    el("kmMode").hidden = !byKm;
+    syncKmChips();
+
+    var hasData = false, km = 0;
+    if (byKm) {
+      km = parseFloat(el("ikm").value);
+      if (!isFinite(km) || km < 0) km = 0;
+      state.manualKm = km;
+      hasData = true;
+      el("kmInfo").innerHTML = '<b>'+nf(km,1)+' km</b><span>desde '+o.label+'</span>';
+    } else {
+      hasData = state.dest >= 0;
+      km = hasData ? kmFor(state.dest, state.origin) : 0;
+      el("destInfo").innerHTML = hasData
+        ? '<b>'+DESTS[state.dest][0]+'</b><span>'+nf(km,0)+' km desde '+o.label+'</span>'
+        : '<b>—</b><span>Escribe y elige un destino de la lista</span>';
+    }
+
+    var calc = hasData ? calcKm(km, state.origin, sup.total) : {extraKm:0, km1:0, km2:0, t1:0, t2:0};
+    renderTiles(calc.t1, calc.t2);
+
+    var b = '<thead><tr><th>Concepto</th><th>Tarifa 1</th><th>Tarifa 2</th></tr></thead><tbody>';
+    if (o.isTarifa5) {
+      b += '<tr><td>Tarifa 5 (7 km incluidos)</td><td>'+eur(o.b1)+'</td><td>'+eur(o.b2)+'</td></tr>';
+    } else if (state.origin === "puerto") {
+      b += '<tr><td>Bajada de bandera (incluye puerto +4,65 €)</td><td>'+eur(o.b1)+'</td><td>'+eur(o.b2)+'</td></tr>';
+    } else {
+      b += '<tr><td>Bajada de bandera</td><td>'+eur(o.b1)+'</td><td>'+eur(o.b2)+'</td></tr>';
+    }
+
+    if (hasData) {
+      b += '<tr><td>Kilómetros ('+nf(o.isTarifa5 ? calc.extraKm : km,1)+' km)</td><td>'+eur(calc.km1)+'</td><td>'+eur(calc.km2)+'</td></tr>';
+      if (sup.phone) b += '<tr><td>Emisora</td><td>'+eur(sup.phone)+'</td><td>'+eur(sup.phone)+'</td></tr>';
+      if (sup.apt) b += '<tr><td>Aeropuerto / puerto</td><td>'+eur(sup.apt)+'</td><td>'+eur(sup.apt)+'</td></tr>';
+      if (sup.pax) b += '<tr><td>Pasajeros</td><td>'+eur(sup.pax)+'</td><td>'+eur(sup.pax)+'</td></tr>';
+      if (sup.nav) b += '<tr><td>Navidad / Año Nuevo</td><td>'+eur(sup.nav)+'</td><td>'+eur(sup.nav)+'</td></tr>';
+      if (sup.m1) b += '<tr><td>Montaña 1</td><td>'+eur(sup.m1)+'</td><td>'+eur(sup.m1)+'</td></tr>';
+      if (sup.m2) b += '<tr><td>Montaña 2</td><td>'+eur(sup.m2)+'</td><td>'+eur(sup.m2)+'</td></tr>';
+      b += '<tr class="tot"><td>Total al cliente</td><td>'+eur(calc.t1)+'</td><td>'+eur(calc.t2)+'</td></tr>';
+    } else {
+      b += '<tr class="tot"><td>Total al cliente</td><td>—</td><td>—</td></tr>';
+    }
+    b += '</tbody>';
+    el("brk").innerHTML = b;
+    el("tableTitle").textContent = "Destinos desde " + o.label;
+  }
+
+  function matches(q){
+    var nq = norm(q.trim()), out = [];
+    for (var i=0;i<DESTS.length;i++) if (!nq || norm(DESTS[i][0]).indexOf(nq) !== -1) out.push(i);
+    return out;
+  }
+
+  function renderSuggest(){
+    var q = el("search").value, list = matches(q).slice(0,12), box = el("suggest");
+    state.sugIndex = -1;
+    if (!q.trim() || !list.length) { box.classList.remove("open"); box.innerHTML = ""; return; }
+    box.innerHTML = list.map(function(idx){
+      return '<button type="button" role="option" data-i="'+idx+'"><span>'+DESTS[idx][0]+'</span><span class="sug-km">'+nf(kmFor(idx,state.origin),0)+' km</span></button>';
+    }).join("");
+    box.classList.add("open");
+  }
+
+  function renderTable(){
+    if (ORIG[state.origin].kmOnly) return;
+    var list = matches(state.filter), sup = extras().total;
+    el("tbody").innerHTML = list.map(function(idx){
+      var c = calcKm(kmFor(idx,state.origin), state.origin, sup);
+      return '<tr'+(state.mode==="dest"&&idx===state.dest?' class="sel"':'')+' data-i="'+idx+'"><td>'+DESTS[idx][0]+'</td><td>'+nf(kmFor(idx,state.origin),0)+'</td><td>'+eur(c.t1)+'</td><td>'+eur(c.t2)+'</td></tr>';
+    }).join("");
+    el("count").textContent = list.length + " destinos";
+  }
+
+  function selectDest(idx){
+    state.dest = idx;
+    state.mode = "dest";
+    el("search").value = DESTS[idx][0];
+    el("suggest").classList.remove("open");
+    render();
+    renderTable();
+  }
+
+  // Menú desplegable de origen
+  el("originTrigger").addEventListener("click", function(ev){
+    ev.stopPropagation();
+    var open = !el("originPicker").classList.contains("open");
+    el("originPicker").classList.toggle("open", open);
+    el("originTrigger").setAttribute("aria-expanded", String(open));
+  });
+
+  document.querySelectorAll(".origin-option").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      state.origin = btn.getAttribute("data-origin");
+      if (ORIG[state.origin].kmOnly) {
+        state.mode = "km";
+        el("suggest").classList.remove("open");
+      }
+      el("originPicker").classList.remove("open");
+      el("originTrigger").setAttribute("aria-expanded", "false");
+      render();
+      renderTable();
+    });
+  });
+
+  document.addEventListener("click", function(ev){
+    if (!ev.target.closest("#originPicker")) {
+      el("originPicker").classList.remove("open");
+      el("originTrigger").setAttribute("aria-expanded", "false");
+    }
+    if (!ev.target.closest(".combo")) el("suggest").classList.remove("open");
+  });
+
+  document.querySelectorAll("#modeSeg button").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      state.mode = btn.getAttribute("data-mode");
+      if (state.mode === "km") el("ikm").value = state.manualKm;
+      render();
+      renderTable();
+    });
+  });
+
+  ["ikm","iPhone","iApt","iPax","iNav"].forEach(function(id){
+    el(id).addEventListener("input", function(){ render(); renderTable(); });
+    el(id).addEventListener("change", function(){ render(); renderTable(); });
+  });
+
+  // Exclusión mutua Montaña 1 / Montaña 2
+  el("iM1").addEventListener("change", function(){
+    if (el("iM1").checked) el("iM2").checked = false;
+    render();
+    renderTable();
+  });
+  el("iM2").addEventListener("change", function(){
+    if (el("iM2").checked) el("iM1").checked = false;
+    render();
+    renderTable();
+  });
+
+  document.querySelectorAll("#ichips button").forEach(function(c){
+    c.addEventListener("click", function(){
+      var v = parseFloat(c.getAttribute("data-km"));
+      el("ikm").value = v;
+      state.manualKm = v;
+      render();
+    });
+  });
+
+  // Autocompletado de destinos
+  el("search").addEventListener("input", function(){ state.dest = -1; renderSuggest(); render(); });
+  el("search").addEventListener("keyup", function(ev){
+    if (ev.key !== "ArrowDown" && ev.key !== "ArrowUp" && ev.key !== "Enter" && ev.key !== "Escape") renderSuggest();
+  });
+  el("search").addEventListener("focus", renderSuggest);
+  el("search").addEventListener("blur", function(){ setTimeout(function(){ el("suggest").classList.remove("open"); }, 200); });
+  el("search").addEventListener("keydown", function(ev){
+    var opts = el("suggest").querySelectorAll("button[data-i]");
+    if (!opts.length) return;
+    if (ev.key === "ArrowDown") { ev.preventDefault(); state.sugIndex = (state.sugIndex + 1) % opts.length; }
+    else if (ev.key === "ArrowUp") { ev.preventDefault(); state.sugIndex = (state.sugIndex - 1 + opts.length) % opts.length; }
+    else if (ev.key === "Enter") { ev.preventDefault(); selectDest(parseInt(opts[state.sugIndex >= 0 ? state.sugIndex : 0].getAttribute("data-i"),10)); return; }
+    else if (ev.key === "Escape") { el("suggest").classList.remove("open"); return; }
+    else return;
+    for (var i=0;i<opts.length;i++) opts[i].classList.toggle("active", i === state.sugIndex);
+  });
+
+  ["pointerdown","mousedown","click"].forEach(function(evtName){
+    el("suggest").addEventListener(evtName, function(ev){
+      var b = ev.target.closest("button[data-i]");
+      if (!b) return;
+      ev.preventDefault(); ev.stopPropagation();
+      selectDest(parseInt(b.getAttribute("data-i"),10));
+    });
+  });
+
+  el("filter").addEventListener("input", function(){ state.filter = el("filter").value; renderTable(); });
+  el("tbody").addEventListener("click", function(ev){
+    var tr = ev.target.closest("tr[data-i]");
+    if (!tr) return;
+    selectDest(parseInt(tr.getAttribute("data-i"),10));
+    window.scrollTo({top:0, behavior:"smooth"});
+  });
+
+  render();
+  renderTable();
+})();
+</script>
+<script src="./offline.js" defer></script>
+</body>
+</html>
