@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5b800">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Taxi Mallorca">
+<title>Taxi Mallorca</title>
+<link rel="manifest" href="./manifest-icon-v3.webmanifest">
+<link rel="icon" type="image/png" href="./icon-mallorca-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<script>
+  if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) {
+    location.replace('./');
+  }
+</script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f6f6f2; color: #151513; font: 1rem/1.5 system-ui, sans-serif; }
+  main { max-width: 26rem; margin: 2rem auto; padding: 1.65rem; text-align: center; }
+  img { width: 96px; height: 96px; border-radius: 22%; }
+  h1 { font-size: 1.55rem; margin: .5rem 0; }
+  p { margin: .6rem 0 1rem; }
+  a { color: #151513; font-weight: 700; text-underline-offset: .2em; }
+</style>
+</head>
+<body>
+<main>
+  <img src="./apple-touch-icon.png" alt="Escudo con la silueta de Mallorca" width="96" height="96">
+  <h1>Taxi Mallorca</h1>
+  <p>Este es el icono nuevo. Comprueba que salga la silueta de Mallorca si tu móvil muestra una vista previa al añadir la app a la pantalla de inicio.</p>
+  <p id="offlineStatus" role="status"></p>
+  <a href="./">Abrir la calculadora</a>
+</main>
+<script src="./offline.js" defer></script>
+</body>
+</html>
