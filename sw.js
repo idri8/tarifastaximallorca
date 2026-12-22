@@ -1,13 +1,12 @@
 const scope = self.registration.scope;
 const prefix = `taxi-mallorca:${scope}:`;
-const version = `${prefix}v4`;
+const version = `${prefix}v5`;
 const url = (path) => new URL(path, scope).href;
 const home = url('./index.html');
 const installer = url('./instalar.html');
 const files = [home, installer, ...[
   'manifest-icon-v3.webmanifest', 'manifest.webmanifest', 'offline.js', 'apple-touch-icon.png',
-  'icon-180.png', 'icon-192.png', 'icon-512.png',
-  'icon-mallorca-180.png', 'icon-mallorca-192.png', 'icon-mallorca-512.png', 'icon-mallorca-maskable-512.png',
+  'icon-mallorca-192.png', 'icon-mallorca-512.png', 'icon-mallorca-maskable-512.png',
 ].map(url)];
 
 self.addEventListener('install', (event) => {
