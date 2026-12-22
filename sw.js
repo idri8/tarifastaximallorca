@@ -1,9 +1,9 @@
 const scope = self.registration.scope;
 const prefix = `taxi-mallorca:${scope}:`;
-const version = `${prefix}v1`;
+const version = `${prefix}v2`;
 const url = (path) => new URL(path, scope).href;
 const home = url('./index.html');
-const files = [home, ...['manifest.webmanifest', 'offline.js', 'icon-180.png', 'icon-192.png', 'icon-512.png'].map(url)];
+const files = [home, ...['manifest.webmanifest', 'offline.js', 'icon-mallorca-180.png', 'icon-mallorca-192.png', 'icon-mallorca-512.png', 'icon-mallorca-maskable-512.png'].map(url)];
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {

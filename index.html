@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#f5b800">
 <title>Tarifas de taxi · Mallorca</title>
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" type="image/png" href="./icon-192.png">
-<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="icon" type="image/png" href="./icon-mallorca-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./icon-mallorca-180.png">
 <style>
   :root{
     --bg:#f6f6f2;
@@ -62,11 +62,6 @@
     object-fit:cover;
     border:2px solid var(--line);
     background:#f5f5f5;
-  }
-  .logo-fallback{
-    width:84px;
-    height:84px;
-    display:none;
   }
   h1{
     font-size:1.45rem;
@@ -574,33 +569,11 @@
     <div class="logo-wrap" aria-label="Taxi Mallorca">
       <img
         id="logoImg"
-        src="./icon-192.png"
-        alt="Taxi Mallorca"
+        src="./icon-mallorca-192.png"
+        alt="Emblema de Mallorca"
         class="logo"
-        onerror="this.style.display='none';document.getElementById('logoFallback').style.display='block';"
+        onerror="this.parentElement.hidden=true;this.parentElement.style.display='none';"
       />
-      <!-- Emblema circular bicolor sin texto (respaldo SVG idéntico) -->
-      <svg id="logoFallback" class="logo-fallback" viewBox="0 0 200 200" role="img" aria-label="Emblema circular bicolor sin texto">
-        <defs>
-          <clipPath id="taxiClip">
-            <circle cx="100" cy="100" r="96" />
-          </clipPath>
-        </defs>
-        <g clip-path="url(#taxiClip)">
-          <rect x="0" y="0" width="200" height="100" fill="#2b0644" />
-          <rect x="0" y="100" width="200" height="100" fill="#f7e828" />
-          <g fill="#d9241b">
-            <rect x="14" y="100" width="16" height="100" />
-            <rect x="46" y="100" width="16" height="100" />
-            <rect x="78" y="100" width="16" height="100" />
-            <rect x="110" y="100" width="16" height="100" />
-            <rect x="142" y="100" width="16" height="100" />
-            <rect x="174" y="100" width="16" height="100" />
-          </g>
-          <line x1="0" y1="100" x2="200" y2="100" stroke="#ffffff" stroke-width="3" />
-        </g>
-        <circle cx="100" cy="100" r="96" fill="none" stroke="#e6e4dc" stroke-width="4" />
-      </svg>
     </div>
 
     <div>
