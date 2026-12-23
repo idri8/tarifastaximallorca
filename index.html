@@ -190,6 +190,12 @@
   #routeCard{position:relative;z-index:20}
   #resultCard,#supCard,#tableCard{position:relative;z-index:1}
 
+  #localityField{display:block;margin-bottom:14px}
+  #locality{width:100%;max-width:100%;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);padding:10px 12px;font:inherit;font-size:.9rem}
+  .route-hint{margin:8px 0 0;color:var(--muted);font-size:.78rem;line-height:1.45}
+  .route-hint a{color:inherit}
+  .km-estimate{display:block;font-size:.7rem;color:var(--muted);white-space:nowrap}
+
   /* Selector de modo */
   .seg{
     display:flex;
@@ -610,6 +616,11 @@
     <!-- 1. Calculadora unificada -->
     <section class="card" id="routeCard">
       <h2>Calculadora</h2>
+      <label id="localityField" hidden>
+        <span class="lbl">Localidad de origen (festivos 2027)</span>
+        <select id="locality"></select>
+        <span class="route-hint">Se usa para indicar qué tarifa corresponde ahora.</span>
+      </label>
 
       <div class="seg" id="modeSeg">
         <button type="button" data-mode="km" class="on">Por kilómetros</button>
@@ -675,6 +686,7 @@
     <!-- 4. Destinos -->
     <section class="card" id="tableCard">
       <h2 id="tableTitle">Destinos</h2>
+      <p class="route-hint" id="distanceSource"></p>
       <div class="tbar">
         <span class="inp"><input id="filter" type="text" placeholder="Buscar destino…" autocomplete="off" spellcheck="false"></span>
         <span class="count" id="count"></span>
@@ -700,7 +712,91 @@
   var WAIT = [19.50, 21.40];
   // Calendario 2027 del Govern: festivos generales; locales de Palma aparte.
   var HOLIDAYS = new Set(['01-01','01-06','03-01','03-25','03-26','03-29','05-01','10-12','11-01','12-06','12-08','12-25']);
-  var PALMA_HOLIDAYS = new Set(['01-20','06-24']);
+  // Festivos locales del calendario de la CAIB, por localidad.
+  var LOCAL_HOLIDAYS = {
+    "Alaró":["06-29","08-16"],
+    "Alcúdia":["06-29","07-02"],
+    "Algaida · Algaida i Randa":["01-16","07-26"],
+    "Algaida · Pina":["01-18","09-27"],
+    "Andratx":["06-29","08-02"],
+    "Andratx · Port d'Andratx":["07-16","08-02"],
+    "Andratx · s'Arracó":["08-02","08-28"],
+    "Ariany":["08-30","12-07"],
+    "Artà":["01-18","08-06"],
+    "Artà · Colònia de San Pedro":["01-18","06-29"],
+    "Banyalbufar":["09-08","12-07"],
+    "Banyalbufar · Port des Canonge":["07-26","12-07"],
+    "Binissalem":["07-26","09-24"],
+    "Búger":["06-29","06-30"],
+    "Bunyola":["09-21","11-25"],
+    "Bunyola · Orient":["04-23","09-21"],
+    "Bunyola · Palmanyola":["01-20","09-21"],
+    "Calvià":["06-24","07-16"],
+    "Calvià · Es Capdellà":["01-20","07-16"],
+    "Campanet":["03-30","09-29"],
+    "Campos":["01-09","10-21"],
+    "Capdepera":["07-16","08-24"],
+    "Consell":["08-24","12-07"],
+    "Costitx":["01-20","09-08"],
+    "Deià":["01-20","06-24"],
+    "Escorca":["06-29","08-10"],
+    "Esporles":["06-29","12-07"],
+    "Estellencs":["08-27","12-07"],
+    "Felanitx · Cala Ferrera":["01-18","05-15"],
+    "Felanitx · Cas Concos":["01-18","09-10"],
+    "Felanitx":["07-20","08-28"],
+    "Felanitx · Portocolom":["07-16","07-26"],
+    "Felanitx · S'Horta":["05-15","05-17"],
+    "Fornalutx":["02-26","09-08"],
+    "Inca":["07-30","11-19"],
+    "Lloret de Vistalegre":["08-09","12-10"],
+    "Lloseta":["03-31","09-08"],
+    "Llubí":["03-30","11-30"],
+    "Llucmajor":["09-29","10-18"],
+    "Manacor":["03-30","12-07"],
+    "Manacor · Porto Cristo":["07-16","12-07"],
+    "Mancor de la Vall":["06-24","11-18"],
+    "Maria de la Salut":["09-08","09-09"],
+    "Marratxí":["06-30","10-11"],
+    "Montuïri":["03-30","08-24"],
+    "Muro":["06-24","12-07"],
+    "Palma":["01-20","06-24"],
+    "Petra":["03-30","07-21"],
+    "Pollença":["06-29","08-02"],
+    "Porreres":["06-24","08-16"],
+    "Puigpunyent · Galilea":["09-08","12-31"],
+    "Puigpunyent":["08-16","12-31"],
+    "Sa Pobla":["03-30","07-20"],
+    "Sant Joan":["06-24","08-30"],
+    "Sant Llorenç des Cardassar · Cala Millor, sa Coma i s'Illot":["01-18","09-10"],
+    "Sant Llorenç des Cardassar":["08-10","09-08"],
+    "Sant Llorenç des Cardassar · Son Carrió":["05-07","09-29"],
+    "Santa Eugènia":["04-19","08-02"],
+    "Santa Margalida · Can Picafort":["09-06","12-07"],
+    "Santa Margalida":["07-20","09-06"],
+    "Santa Margalida · Son Serra de Marina":["07-20","09-06"],
+    "Santa Maria del Camí":["04-26","07-20"],
+    "Santanyí · Cala d'Or":["03-02","06-24"],
+    "Santanyí · Cala Figuera":["03-02","11-30"],
+    "Santanyí · Calonge":["03-02","09-29"],
+    "Santanyí · Es Llombards":["03-02","08-06"],
+    "Santanyí · Porto Petro":["03-19","06-24"],
+    "Santanyí · S'Alqueria Blanca":["03-19","08-16"],
+    "Santanyí":["03-02","11-30"],
+    "Selva · Biniamar":["09-23","11-18"],
+    "Selva · Caimari":["11-18","11-19"],
+    "Selva · Moscari":["07-26","11-18"],
+    "Selva":["05-03","08-10"],
+    "Sencelles · Biniali":["07-10","02-27"],
+    "Sencelles":["02-27","02-05"],
+    "Ses Salines · Colònia de Sant Jordi":["01-18","04-23"],
+    "Ses Salines":["01-18","08-24"],
+    "Sineu":["04-26","10-11"],
+    "Sóller":["05-10","08-24"],
+    "Son Servera":["02-01","06-24"],
+    "Valldemossa":["07-28","08-24"],
+    "Vilafranca de Bonany":["10-11","12-07"]
+  };
   var mallorcaTime = new Intl.DateTimeFormat('en-GB', {timeZone:'Europe/Madrid', year:'numeric', month:'2-digit', day:'2-digit', weekday:'short', hour:'2-digit', minute:'2-digit', hourCycle:'h23'});
   var ORIG = {
     palma: {label:"Palma (Centro)", fixedRegime:"inter"},
@@ -718,47 +814,437 @@
     m2:4.26
   };
 
-  // Distancias EXACTAS [Palma (Centro), Aeropuerto, Puerto]
-  var EXACT_KM = {
-    "Alaró":[28,31,35],
-    "Alcudia":[60,60,64],
-    "Alfabia (Jardines)":[20,26,24],
-    "Algaida":[24,23,27],
-    "Andratx":[29,41,27],
-    "Arenal":[17,13,20],
-    "Artá":[72,71,76],
-    "Banyalbufar":[29,36,32],
-    "Binissalem":[28,30,33],
-    "Bunyola":[21,24,23],
-    "Cala Millor":[72,71,75],
-    "Cala Ratjada":[82,81,86],
-    "Calviá":[20,31,17],
-    "Campos":[38,35,42],
-    "Can Picafort":[61,58,67],
-    "Capdepera":[79,78,82],
-    "Colonia de Sant Jordi":[53,49,57],
-    "Deiá":[32,37,35],
-    "Esporles":[19,25,22],
-    "Felanitx":[52,46,54],
-    "Formentor":[70,75,78],
-    "Inca":[31,35,39],
-    "Llucmajor":[28,25,31],
-    "Magaluf":[19,29,16],
-    "Manacor":[52,51,56],
-    "Marratxí":[15,15,20],
-    "Paguera":[25,37,22],
-    "Palma Nova":[16,27,13],
-    "Pollença":[55,65,63],
-    "Port de Alcudia":[58,61,64],
-    "Port de Andratx":[34,36,38],
-    "Port de Pollença":[62,66,69],
-    "Port de Soller":[33,37,35],
-    "Sa Calobra":[65,68,67],
-    "Sa Mola (Andratx)":[35,37,39],
-    "Santa Ponça":[22,34,19],
-    "Santanyi":[53,49,57],
-    "Sóller":[27,33,31],
-    "Valldemossa":[24,27,25]
+  // km orientativos de Radio-Taxi Ciutat por origen; los precios de sus PDF no se usan.
+  var RADIO_CIUTAT = {palma: {
+    "Alaró":28,
+    "Alcudia":60,
+    "Alfabia (Jardines)":20,
+    "Algaida":24,
+    "Alqueria Blanca":56,
+    "Andratx":29,
+    "Arenal":17,
+    "Ariany":47,
+    "Artá":72,
+    "Aucanada":61,
+    "Bahia Azul":24,
+    "Bahia Grande":25,
+    "Banyalbufar":29,
+    "Baños de Sant Juan":48,
+    "Bendinat":12,
+    "Betlem":78,
+    "Biniagual":29,
+    "Biniali":26,
+    "Biniamar":34,
+    "Biniaraix":33,
+    "Binibona":44,
+    "Binissalem":28,
+    "Búger":43,
+    "Bunyola":21,
+    "Ca's Catalá":10,
+    "Ca's ConcoS":50,
+    "Caimari":39,
+    "Cala Agulla":82,
+    "Cala Anguila":66,
+    "Cala Antena":66,
+    "Cala Barques-Cala Sant Vicenç":61,
+    "Cala Blava":18,
+    "Cala Bona":73,
+    "Cala D'Or":65,
+    "Cala Domingos":66,
+    "Cala Egos":63,
+    "Cala Esmeralda":64,
+    "Cala Ferrera":66,
+    "Cala Figuera (Calvia)":28,
+    "Cala Figuera (Santanyí)":57,
+    "Cala Fornells":26,
+    "Cala Gat":82,
+    "Cala Llamp":34,
+    "Cala Llombards":57,
+    "Cala Marsal":67,
+    "Cala Mendía":66,
+    "Cala Mesquida":84,
+    "Cala Millor":72,
+    "Cala Mondragó":59,
+    "Cala Moreia":70,
+    "Cala Morlanda":70,
+    "Cala Murada":66,
+    "Cala Pí":42,
+    "Cala Ratjada":82,
+    "Cala Romantica":65,
+    "Cala Sant Vicenç":61,
+    "Cala Santanyí":56,
+    "Cala Serena":65,
+    "Cala Tropicana":65,
+    "Cala Tuent":67,
+    "Cala Varques":64,
+    "Cala Vinyes":20,
+    "Calas de Mallorca":65,
+    "Caló de sa Torre":62,
+    "Calonge":60,
+    "Calviá":20,
+    "Camp de Mar":28,
+    "Campanet":43,
+    "Campos":38,
+    "Can Picafort":61,
+    "Canyamel":78,
+    "Capdellá":24,
+    "Capdepera":79,
+    "Cas Catalá":10,
+    "Cas Concos des Cavaller":50,
+    "Caubet":24,
+    "Colonia de Sant Jordi":53,
+    "Colonia de Sant Pere":74,
+    "Consell":26,
+    "Costa d'en Blanes":12,
+    "Costa de la Calma":21,
+    "Costa de los Pinos":73,
+    "Costitx":35,
+    "Cuevas d'es Hams":63,
+    "Cuevas de Artá":79,
+    "Cuevas de Campanet":49,
+    "Cuevas del Drach":67,
+    "Deiá":32,
+    "El Palmer":47,
+    "El Toro":22,
+    "Es Barcarés":56,
+    "Es Llombards":55,
+    "Esporles":19,
+    "Estellens":37,
+    "Felanitx":52,
+    "Font de sa Cala":83,
+    "Formentor":70,
+    "Formentor (Faro)":77,
+    "Fornalutx":35,
+    "Galilea":22,
+    "Gf Sta Ponsa":22,
+    "Illetas":13,
+    "Inca":31,
+    "Lloret de Vista Alegre":35,
+    "Lloseta":34,
+    "Llubí":40,
+    "Lluc (Escorca)":51,
+    "Llucalcari":37,
+    "Llucmajor":28,
+    "Magaluf":19,
+    "Mal Pas - Bonaire":59,
+    "Manacor":52,
+    "Mancor de la Vall":37,
+    "María de la Salud":43,
+    "Marineland":12,
+    "Marratxí":15,
+    "Montuïri":31,
+    "Moscari":40,
+    "Muro":48,
+    "Orient":38,
+    "Paguera":25,
+    "Palma Nova":16,
+    "Palmanyola":13,
+    "Petra":49,
+    "Pina":30,
+    "Playa de Muro":58,
+    "Playa de Son Moll":81,
+    "Pollença":55,
+    "Porreras":39,
+    "Port de Alcudia":58,
+    "Port de Andratx":34,
+    "Port de Pollença":62,
+    "Port de Soller":33,
+    "Port de Valldemosa":30,
+    "Port Nou":73,
+    "Portals Nous":13,
+    "Portals Vells":23,
+    "Porto Colom":65,
+    "Porto Cristo":65,
+    "Porto Cristo Novo":67,
+    "Porto Petro":62,
+    "Pórtol":20,
+    "Puig de Ros":22,
+    "Puig de San Salvador":59,
+    "Puig Major":52,
+    "Puigpunyent":17,
+    "Raixa":15,
+    "Randa":30,
+    "Ruberts":29,
+    "S'Arracó":33,
+    "S'Esglaieta":12,
+    "S'Estanyol":40,
+    "S'Horta":61,
+    "S'Illot":69,
+    "Sa Cabaneta":16,
+    "Sa Calobra":65,
+    "Sa Coma":70,
+    "Sa Granja":24,
+    "Sa Mola (Andratx)":35,
+    "Sa Pobla":45,
+    "Sa Rapita":43,
+    "San Juan":39,
+    "San Telmo":37,
+    "Sancellas":27,
+    "Sant Llorenç des Cardasar":61,
+    "Santa Eugenia":23,
+    "Santa Margalida":49,
+    "Santa María del Camí":18,
+    "Santa Ponça":22,
+    "Santanyi":53,
+    "Santuari de Cura":36,
+    "Selva":37,
+    "Ses Covetes":50,
+    "Ses Olleries":20,
+    "Ses Salines":51,
+    "Sineu":36,
+    "Sol de Mallorca":22,
+    "Sóller":27,
+    "Son Amar":12,
+    "Son Carrió":64,
+    "Son Ferrer":20,
+    "Son Massiá":59,
+    "Son Moll":81,
+    "Son Serra Marina":62,
+    "Son Servera":68,
+    "Son Termes":16,
+    "Tolleric":26,
+    "Torrenova":18,
+    "Valldemossa":24,
+    "Vallgonera":43,
+    "Villafranca de Bonany":42
+  }, aero: {
+    "Alaró":31,
+    "Alcudia":60,
+    "Alfabia (Jardines)":26,
+    "Algaida":23,
+    "Alqueria Blanca":52,
+    "Andratx":41,
+    "Arenal":13,
+    "Ariany":47,
+    "Artá":71,
+    "Aucanada":65,
+    "Bahia Azul":20,
+    "Bahia Grande":21,
+    "Banyalbufar":36,
+    "Baños de Sant Juan":44,
+    "Bendinat":24,
+    "Betlem":77,
+    "Biniagual":30,
+    "Biniali":28,
+    "Biniamar":36,
+    "Biniaraix":36,
+    "Binibona":45,
+    "Binissalem":30,
+    "Búger":44,
+    "Bunyola":24,
+    "Ca's Catalá":20,
+    "Ca's ConcoS":45,
+    "Caimari":44,
+    "Cala Agulla":81,
+    "Cala Anguila":64,
+    "Cala Antena":64,
+    "Cala Barques-Cala Sant Vicenç":67,
+    "Cala Blava":15,
+    "Cala Bona":72,
+    "Cala D'Or":60,
+    "Cala Domingos":62,
+    "Cala Egos":59,
+    "Cala Esmeralda":60,
+    "Cala Ferrera":61,
+    "Cala Figuera (Calvia)":39,
+    "Cala Figuera (Santanyí)":53,
+    "Cala Fornells":37,
+    "Cala Gat":81,
+    "Cala Llamp":45,
+    "Cala Llombards":53,
+    "Cala Marsal":62,
+    "Cala Mendía":64,
+    "Cala Mesquida":82,
+    "Cala Millor":71,
+    "Cala Mondragó":55,
+    "Cala Moreia":68,
+    "Cala Morlanda":68,
+    "Cala Murada":63,
+    "Cala Pí":41,
+    "Cala Ratjada":81,
+    "Cala Romantica":64,
+    "Cala Sant Vicenç":67,
+    "Cala Santanyí":52,
+    "Cala Serena":61,
+    "Cala Tropicana":61,
+    "Cala Tuent":71,
+    "Cala Varques":63,
+    "Cala Vinyes":31,
+    "Calas de Mallorca":63,
+    "Caló de sa Torre":58,
+    "Calonge":60,
+    "Calviá":31,
+    "Camp de Mar":39,
+    "Campanet":46,
+    "Campos":35,
+    "Can Picafort":58,
+    "Canyamel":77,
+    "Capdellá":35,
+    "Capdepera":78,
+    "Cas Catalá":21,
+    "Cas Concos des Cavaller":47,
+    "Caubet":24,
+    "Colonia de Sant Jordi":49,
+    "Colonia de Sant Pere":73,
+    "Consell":27,
+    "Costa d'en Blanes":24,
+    "Costa de la Calma":33,
+    "Costa de los Pinos":71,
+    "Costitx":35,
+    "Cuevas d'es Hams":62,
+    "Cuevas de Artá":78,
+    "Cuevas de Campanet":50,
+    "Cuevas del Drach":66,
+    "Deiá":37,
+    "El Palmer":43,
+    "El Toro":34,
+    "Es Barcarés":63,
+    "Es Llombards":52,
+    "Esporles":25,
+    "Estellens":43,
+    "Felanitx":46,
+    "Font de sa Cala":81,
+    "Formentor":75,
+    "Formentor (Faro)":81,
+    "Fornalutx":39,
+    "Galilea":32,
+    "Gf Sta Ponsa":33,
+    "Illetas":25,
+    "Inca":35,
+    "Lloret de Vista Alegre":34,
+    "Lloseta":35,
+    "Llubí":44,
+    "Lluc (Escorca)":53,
+    "Llucalcari":40,
+    "Llucmajor":25,
+    "Magaluf":29,
+    "Mal Pas - Bonaire":63,
+    "Manacor":51,
+    "Mancor de la Vall":39,
+    "María de la Salud":43,
+    "Marineland":23,
+    "Marratxí":15,
+    "Montuïri":30,
+    "Moscari":44,
+    "Muro":49,
+    "Orient":40,
+    "Paguera":37,
+    "Palma Nova":27,
+    "Palmanyola":20,
+    "Petra":48,
+    "Pina":26,
+    "Playa de Muro":60,
+    "Playa de Son Moll":81,
+    "Pollença":65,
+    "Porreras":37,
+    "Port de Alcudia":61,
+    "Port de Andratx":44,
+    "Port de Pollença":66,
+    "Port de Soller":37,
+    "Port de Valldemosa":35,
+    "Port Nou":72,
+    "Portals Nous":24,
+    "Portals Vells":34,
+    "Porto Colom":61,
+    "Porto Cristo":64,
+    "Porto Cristo Novo":65,
+    "Porto Petro":58,
+    "Pórtol":18,
+    "Puig de Ros":17,
+    "Puig de San Salvador":55,
+    "Puig Major":56,
+    "Puigpunyent":27,
+    "Raixa":21,
+    "Randa":26,
+    "Ruberts":29,
+    "S'Arracó":44,
+    "S'Esglaieta":19,
+    "S'Estanyol":36,
+    "S'Horta":56,
+    "S'Illot":68,
+    "Sa Cabaneta":14,
+    "Sa Calobra":68,
+    "Sa Coma":70,
+    "Sa Granja":28,
+    "Sa Mola (Andratx)":46,
+    "Sa Pobla":49,
+    "Sa Rapita":38,
+    "San Juan":35,
+    "San Telmo":48,
+    "Sancellas":31,
+    "Sant Llorenç des Cardasar":59,
+    "Santa Eugenia":23,
+    "Santa Margalida":48,
+    "Santa María del Camí":22,
+    "Santa Ponça":34,
+    "Santanyi":49,
+    "Santuari de Cura":32,
+    "Selva":41,
+    "Ses Covetes":45,
+    "Ses Olleries":20,
+    "Ses Salines":48,
+    "Sineu":36,
+    "Sol de Mallorca":33,
+    "Sóller":33,
+    "Son Amar":19,
+    "Son Carrió":64,
+    "Son Ferrer":32,
+    "Son Massiá":57,
+    "Son Moll":79,
+    "Son Serra Marina":63,
+    "Son Servera":67,
+    "Son Termes":22,
+    "Tolleric":22,
+    "Torrenova":29,
+    "Valldemossa":27,
+    "Vallgonera":39,
+    "Villafranca de Bonany":40
+  }};
+  var DISTANCE_SOURCES = {
+    palma: "https://www.radiotaxiciutat.com/archivos/tarifas2.pdf",
+    aero: "https://www.radiotaxiciutat.com/archivos/tarifas1.pdf"
+  };
+  // Valores previos de Puerto. No se han contrastado con una tabla específica.
+  var PORT_KM = {
+    "Alaró":35,
+    "Alcudia":64,
+    "Alfabia (Jardines)":24,
+    "Algaida":27,
+    "Andratx":27,
+    "Arenal":20,
+    "Artá":76,
+    "Banyalbufar":32,
+    "Binissalem":33,
+    "Bunyola":23,
+    "Cala Millor":75,
+    "Cala Ratjada":86,
+    "Calviá":17,
+    "Campos":42,
+    "Can Picafort":67,
+    "Capdepera":82,
+    "Colonia de Sant Jordi":57,
+    "Deiá":35,
+    "Esporles":22,
+    "Felanitx":54,
+    "Formentor":78,
+    "Inca":39,
+    "Llucmajor":31,
+    "Magaluf":16,
+    "Manacor":56,
+    "Marratxí":20,
+    "Paguera":22,
+    "Palma Nova":13,
+    "Pollença":63,
+    "Port de Alcudia":64,
+    "Port de Andratx":38,
+    "Port de Pollença":69,
+    "Port de Soller":35,
+    "Sa Calobra":67,
+    "Sa Mola (Andratx)":39,
+    "Santa Ponça":19,
+    "Santanyi":57,
+    "Sóller":31,
+    "Valldemossa":25
   };
 
   // Catálogo completo de 191 destinos de tarifas desde Palma.pdf (grafía oficial: Andratx)
@@ -809,22 +1295,22 @@
   function el(id){ return document.getElementById(id); }
   function nf(n, d){ return new Intl.NumberFormat("es-ES",{minimumFractionDigits:d,maximumFractionDigits:d}).format(n); }
   function eur(n){ return nf(n,2) + " €"; }
-  function r2(n){ return Math.round(n*100)/100; }
+  function r2(n){
+    var scaled = n * 100;
+    return Math.round(scaled + Number.EPSILON * Math.max(1, Math.abs(scaled))) / 100;
+  }
   function norm(s){ return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[´`]/g,"'"); }
 
-  function kmFor(i, orig){
-    var name = DESTS[i][0];
-    var exact = EXACT_KM[name];
-    if (exact) {
-      if (orig === "palma") return exact[0];
-      if (orig === "aero") return exact[1];
-      if (orig === "puerto") return exact[2];
-    }
-    var base = DESTS[i][1];
-    if (orig === "aero") return base + 2;
-    if (orig === "puerto") return base + 4;
-    return base;
+  function routeDistance(i, orig){
+    var name = DESTS[i][0], base = RADIO_CIUTAT.palma[name] ?? DESTS[i][1];
+    var sourced = RADIO_CIUTAT[orig]?.[name];
+    if (sourced !== undefined) return { km:sourced, sourced:true };
+    if (orig === "aero") return { km:base+2, sourced:false };
+    if (orig === "puerto") return { km:PORT_KM[name] ?? base+4, sourced:false };
+    return { km:base, sourced:false };
   }
+
+  function kmFor(i, orig){ return routeDistance(i, orig).km; }
 
   function isInter(){ return ORIG[state.origin].fixedRegime === "inter"; }
 
@@ -859,9 +1345,11 @@
     // No marcar «Ahora» fuera del año cubierto por el calendario cargado.
     if (d.year !== "2027") return null;
     var date = d.month+"-"+d.day;
-    var local = !ORIG[state.origin].kmOnly && PALMA_HOLIDAYS.has(date);
+    var locality = ORIG[state.origin].kmOnly ? el("locality").value : "Palma";
+    var local = !!LOCAL_HOLIDAYS[locality]?.includes(date);
     var h = Number(d.hour) + Number(d.minute)/60;
-    return !local && !HOLIDAYS.has(date) && d.weekday !== "Sat" && d.weekday !== "Sun" && h >= (inter ? 6 : 7) && h < 21;
+    if (local || HOLIDAYS.has(date) || d.weekday === "Sat" || d.weekday === "Sun" || h < (inter ? 6 : 7) || h >= 21) return false;
+    return locality ? true : null;
   }
 
   var displayed = {calc:null, inter:false, day:null};
@@ -899,6 +1387,7 @@
     });
 
     var kmOnly = !!o.kmOnly;
+    el("localityField").hidden = !kmOnly;
     el("modeSeg").hidden = kmOnly;
     el("tableCard").hidden = kmOnly;
     el("aptRow").hidden = !!o.aptIncluded;
@@ -924,7 +1413,7 @@
       hasData = state.dest >= 0;
       km = hasData ? kmFor(state.dest, state.origin) : 0;
       el("destInfo").innerHTML = hasData
-        ? '<b>'+DESTS[state.dest][0]+'</b><span>'+nf(km,0)+' km desde '+o.label+'</span>'
+        ? '<b>'+DESTS[state.dest][0]+'</b><span>'+nf(km,0)+' km '+(routeDistance(state.dest,state.origin).sourced?'orientativos':'aprox., sin contrastar')+' desde '+o.label+'</span>'
         : '<b>—</b><span>Escribe y elige un destino de la lista</span>';
     }
 
@@ -949,6 +1438,10 @@
     b += '</tbody>';
     el("brk").innerHTML = b;
     el("tableTitle").textContent = "Destinos desde " + o.label;
+    var source = DISTANCE_SOURCES[state.origin];
+    el("distanceSource").innerHTML = source
+      ? 'Distancias orientativas de <a href="'+source+'">Radio-Taxi Ciutat</a>. Las marcadas «aprox.» no se han contrastado.'
+      : 'Distancias aproximadas desde Puerto, sin contrastar. Comprueba los kilómetros de tu ruta.';
   }
 
   function matches(q){
@@ -962,7 +1455,8 @@
     state.sugIndex = -1;
     if (!q.trim() || !list.length) { box.classList.remove("open"); box.innerHTML = ""; return; }
     box.innerHTML = list.map(function(idx){
-      return '<button type="button" role="option" data-i="'+idx+'"><span>'+DESTS[idx][0]+'</span><span class="sug-km">'+nf(kmFor(idx,state.origin),0)+' km</span></button>';
+      var distance = routeDistance(idx,state.origin);
+      return '<button type="button" role="option" data-i="'+idx+'"><span>'+DESTS[idx][0]+'</span><span class="sug-km">'+nf(distance.km,0)+' km'+(distance.sourced?'':' aprox.')+'</span></button>';
     }).join("");
     box.classList.add("open");
   }
@@ -974,8 +1468,9 @@
     el("tableDay").textContent = inter ? "T3 Diurna" : "T1 Diurna";
     el("tableNight").textContent = inter ? "T4 Noche/Fest." : "T2 Noche/Fest.";
     el("tbody").innerHTML = list.map(function(idx){
-      var c = calcKm(kmFor(idx,state.origin), rates, sup, minutes);
-      return '<tr'+(state.mode==="dest"&&idx===state.dest?' class="sel"':'')+' data-i="'+idx+'"><td>'+DESTS[idx][0]+'</td><td>'+nf(kmFor(idx,state.origin),0)+'</td><td>'+eur(c.t1)+'</td><td>'+eur(c.t2)+'</td></tr>';
+      var distance = routeDistance(idx,state.origin);
+      var c = calcKm(distance.km, rates, sup, minutes);
+      return '<tr'+(state.mode==="dest"&&idx===state.dest?' class="sel"':'')+' data-i="'+idx+'"><td>'+DESTS[idx][0]+'</td><td>'+nf(distance.km,0)+(distance.sourced?'':'<span class="km-estimate">aprox.</span>')+'</td><td>'+eur(c.t1)+'</td><td>'+eur(c.t2)+'</td></tr>';
     }).join("");
     el("count").textContent = list.length + " destinos";
   }
@@ -1004,6 +1499,7 @@
   function selectOrigin(origin, group){
     if (origin !== state.origin) {
       state.origin = origin;
+      el("locality").value = origin === "urbana" ? "Palma" : "";
       el("iApt").checked = false;
     }
     if (ORIG[state.origin].kmOnly) {
@@ -1054,7 +1550,12 @@
     });
   });
 
-  ["ikm","iPhone","iApt","iPax","iNav","iWait"].forEach(function(id){
+  var localityPicker = el("locality");
+  localityPicker.add(new Option("Elige una localidad", ""));
+  Object.keys(LOCAL_HOLIDAYS).sort(function(a,b){ return a.localeCompare(b,"ca"); }).forEach(function(name){
+    localityPicker.add(new Option(name,name));
+  });
+  ["ikm","iPhone","iApt","iPax","iNav","iWait","locality"].forEach(function(id){
     el(id).addEventListener("input", function(){ render(); renderTable(); });
     el(id).addEventListener("change", function(){ render(); renderTable(); });
   });
