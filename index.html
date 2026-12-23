@@ -615,10 +615,6 @@
         </label>
         <label class="check"><input type="checkbox" id="iLocalHoliday"><span>Es festivo local en el lugar del servicio</span></label>
       </div>
-      <div class="fare-controls" id="airportControls" hidden>
-        <label class="check"><input type="checkbox" id="iBooked"><span>Salida del aeropuerto con reserva previa</span></label>
-        <p class="fare-note" id="airportNote">Solo tarifa de referencia. Si corresponde la interurbana, elígela en «Otros municipios».</p>
-      </div>
       <div class="seg" id="modeSeg">
         <button type="button" data-mode="km" class="on">Por kilómetros</button>
         <button type="button" data-mode="dest">Buscar destino</button>
@@ -651,7 +647,6 @@
         <span class="lbl">Minutos de espera</span>
         <span class="inp"><input id="iWait" type="number" min="0" step="1" inputmode="numeric" value="0"><span class="unit">min</span></span>
       </label>
-      <p class="fare-note" id="waitNote" hidden>La tarifa 5 incluye 7 km o el tiempo equivalente. Esta estimación del aeropuerto solo calcula la distancia, no la espera.</p>
     </section>
 
     <!-- 2. Precio al cliente -->
@@ -888,21 +883,12 @@
     var o = ORIG[state.origin] || ORIG.palma;
     var inter = isInter(), rates = inter ? INTER : o;
     var airport = state.origin === "aero", other = state.origin === "otros";
-    var booked = airport && el("iBooked").checked;
-    var ready = !booked && (!other || !!el("regime").value);
+    var ready = !other || !!el("regime").value;
     el("regimeControls").hidden = !other;
-    el("airportControls").hidden = !airport;
-    el("airportNote").textContent = booked
-      ? "La tarifa 5 no se aplica a servicios reservados. Para estimarlos, usa «Otros municipios» y elige el régimen y el suplemento que correspondan."
-      : "Solo tarifa de referencia. Si corresponde la interurbana, elígela en «Otros municipios».";
     el("waitField").hidden = airport;
-    el("waitNote").hidden = !airport || booked;
     el("paxRow").hidden = inter;
     el("navRow").hidden = inter;
-    var scope = booked ? "La app no aplica la tarifa 5 a este servicio reservado."
-      : other && !ready ? "Elige el régimen para ver la estimación. La app no lo decide por ti."
-      : airport ? "Referencia: salida de aeropuerto T5. Tras la franquicia, se aplica T1 o T2."
-      : "";
+    var scope = !ready ? "Elige el régimen para ver la estimación. La app no lo decide por ti." : "";
     el("scopeNote").textContent = scope;
     el("scopeNote").hidden = !scope;
     el("originLabel").textContent = "Origen: " + o.label;
@@ -989,11 +975,10 @@
 
   function renderTable(){
     if (ORIG[state.origin].kmOnly) return;
-    var ready = !(state.origin === "aero" && el("iBooked").checked);
     var list = matches(state.filter), sup = extras().total, minutes = waitMinutes();
     el("tbody").innerHTML = list.map(function(idx){
-      var c = ready ? calcKm(kmFor(idx,state.origin), ORIG[state.origin], sup, minutes) : null;
-      return '<tr'+(state.mode==="dest"&&idx===state.dest?' class="sel"':'')+' data-i="'+idx+'"><td>'+DESTS[idx][0]+'</td><td>'+nf(kmFor(idx,state.origin),0)+'</td><td>'+(c?eur(c.t1):'—')+'</td><td>'+(c?eur(c.t2):'—')+'</td></tr>';
+      var c = calcKm(kmFor(idx,state.origin), ORIG[state.origin], sup, minutes);
+      return '<tr'+(state.mode==="dest"&&idx===state.dest?' class="sel"':'')+' data-i="'+idx+'"><td>'+DESTS[idx][0]+'</td><td>'+nf(kmFor(idx,state.origin),0)+'</td><td>'+eur(c.t1)+'</td><td>'+eur(c.t2)+'</td></tr>';
     }).join("");
     el("count").textContent = list.length + " destinos";
   }
@@ -1047,7 +1032,7 @@
     });
   });
 
-  ["ikm","iPhone","iApt","iPax","iNav","iWait","regime","iBooked","iLocalHoliday"].forEach(function(id){
+  ["ikm","iPhone","iApt","iPax","iNav","iWait","regime","iLocalHoliday"].forEach(function(id){
     el(id).addEventListener("input", function(){ render(); renderTable(); });
     el(id).addEventListener("change", function(){ render(); renderTable(); });
   });
