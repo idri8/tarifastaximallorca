@@ -901,7 +901,6 @@
     el("navRow").hidden = inter;
     var scope = booked ? "La app no aplica la tarifa 5 a este servicio reservado."
       : other && !ready ? "Elige el régimen para ver la estimación. La app no lo decide por ti."
-      : inter ? "Interurbana (T3/T4). Usa la distancia de ida. El cálculo no reproduce los saltos ni el arranque del taxímetro."
       : airport ? "Referencia: salida de aeropuerto T5. Tras la franquicia, se aplica T1 o T2."
       : "";
     el("scopeNote").textContent = scope;
