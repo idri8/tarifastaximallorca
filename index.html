@@ -842,8 +842,8 @@
   function extras(){
     var phone = el("iPhone").checked ? SUP.emisora : 0;
     var apt = (ORIG[state.origin].aptIncluded || el("iApt").checked) ? SUP.apt : 0;
-    var pax = isInter() ? 0 : (parseFloat(el("iPax").value) || 0);
-    var nav = (currentRegime() === "urban" && el("iNav").checked) ? SUP.nav : 0;
+    var pax = parseFloat(el("iPax").value) || 0;
+    var nav = el("iNav").checked ? SUP.nav : 0;
     var m1 = el("iM1").checked ? SUP.m1 : 0;
     var m2 = el("iM2").checked ? SUP.m2 : 0;
     return {phone:phone, apt:apt, pax:pax, nav:nav, m1:m1, m2:m2, total:r2(phone+apt+pax+nav+m1+m2)};
@@ -896,8 +896,6 @@
     el("regimeField").hidden = !!o.fixedRegime;
     el("localHolidayRow").hidden = !o.manualHoliday;
     el("tarifa5Note").hidden = state.origin !== "aero";
-    el("paxRow").hidden = inter;
-    el("navRow").hidden = currentRegime() !== "urban";
     el("resultCard").hidden = !ready;
     el("originLabel").textContent = "Origen: " + o.label;
     document.querySelectorAll(".origin-option").forEach(function(b){
