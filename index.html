@@ -213,6 +213,12 @@
     font-weight:700;
   }
 
+  [hidden]{display:none !important}
+  .fare-note{font-size:.81rem;line-height:1.45;color:#55554e;margin:0 0 10px}
+  .fare-controls{display:grid;gap:10px;margin-bottom:12px}
+  .fare-controls .check{justify-content:flex-start}
+  #waitField{display:block;margin-top:12px}
+  #regime{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff;color:var(--ink);font:inherit}
   .lbl{
     display:block;
     font-size:.8rem;
@@ -599,6 +605,20 @@
     <section class="card" id="routeCard">
       <h2>Calculadora</h2>
 
+      <div class="fare-controls" id="regimeControls" hidden>
+        <label class="field"><span class="lbl">Régimen de la carrera</span>
+          <select id="regime">
+            <option value="">Elige el régimen aplicable</option>
+            <option value="ref">Referencia (T1 / T2)</option>
+            <option value="inter">Interurbana (T3 / T4)</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="iLocalHoliday"><span>Es festivo local en el lugar del servicio</span></label>
+      </div>
+      <div class="fare-controls" id="airportControls" hidden>
+        <label class="check"><input type="checkbox" id="iBooked"><span>Salida del aeropuerto con reserva previa</span></label>
+        <p class="fare-note" id="airportNote">Solo tarifa de referencia. Si corresponde la interurbana, elígela en «Otros municipios».</p>
+      </div>
       <div class="seg" id="modeSeg">
         <button type="button" data-mode="km" class="on">Por kilómetros</button>
         <button type="button" data-mode="dest">Buscar destino</button>
@@ -627,11 +647,18 @@
         </label>
         <div class="dest" id="destInfo"><b>—</b><span>Escribe y elige un destino de la lista</span></div>
       </div>
+      <label class="field" id="waitField">
+        <span class="lbl">Minutos de espera</span>
+        <span class="inp"><input id="iWait" type="number" min="0" step="1" inputmode="numeric" value="0"><span class="unit">min</span></span>
+      </label>
+      <p class="fare-note" id="waitNote" hidden>La tarifa 5 incluye 7 km o el tiempo equivalente. Esta estimación del aeropuerto solo calcula la distancia, no la espera.</p>
     </section>
 
-    <!-- 2. Precio al cliente -->
+    <!-- 2. Estimación de la carrera -->
     <section class="card" id="resultCard" aria-live="polite">
-      <h2>Precio al cliente</h2>
+      <h2>Estimación de la carrera</h2>
+      <p class="fare-note">Tarifas 2027, en vigor desde el <strong>1 de enero de 2027</strong>. No válidas antes de esa fecha. Estimación por distancia y, cuando proceda, espera. No sustituye al taxímetro.</p>
+      <p class="fare-note" id="scopeNote"></p>
       <div class="tiles" id="tiles"></div>
       <table class="brk" id="brk"></table>
     </section>
@@ -641,15 +668,15 @@
       <h2>Suplementos</h2>
       <div class="checks">
         <label class="check"><input type="checkbox" id="iPhone"><span>Emisora (radio/teléfono)</span><span class="amt">+1,15 €</span></label>
-        <label class="check" id="aptRow"><input type="checkbox" id="iApt"><span>Origen o destino aeropuerto o puerto</span><span class="amt">+4,65 €</span></label>
-        <label class="check"><span>Pasajeros</span>
+        <label class="check" id="aptRow"><input type="checkbox" id="iApt"><span>Aeropuerto o puerto autorizado (si corresponde)</span><span class="amt">+4,65 €</span></label>
+        <label class="check" id="paxRow"><span>Pasajeros (suplemento solo en vehículos habilitados)</span>
           <select id="iPax">
             <option value="0">Hasta 4 (0,00 €)</option>
             <option value="3">5 o 6 (+3,00 €)</option>
             <option value="6">7 o 8 (+6,00 €)</option>
           </select>
         </label>
-        <label class="check"><input type="checkbox" id="iNav"><span>Navidad o Año Nuevo</span><span class="amt">+4,75 €</span></label>
+        <label class="check" id="navRow"><input type="checkbox" id="iNav"><span>Navidad o Año Nuevo (de 21 h en la víspera a 21 h del festivo)</span><span class="amt">+4,75 €</span></label>
         <label class="check"><input type="checkbox" id="iM1"><span>Montaña 1: Sa Calobra, Cala Tuent o Cap de Formentor</span><span class="amt">+8,52 €</span></label>
         <label class="check"><input type="checkbox" id="iM2"><span>Montaña 2: Banyalbufar, Estellencs, Deià por Sóller, cala Deià, Sa Marina de Valldemossa, Escorca, Orient y Coll de Sóller</span><span class="amt">+4,26 €</span></label>
       </div>
@@ -676,7 +703,13 @@
 (function(){
   'use strict';
 
-  // Tarifas oficiales 2027 · BOIB núm. 155
+  // Tarifas 2027: BOIB núm. 155 (referencia) y núm. 156 (interurbana).
+  var INTER = {b1:3.35, b2:4.25, r1:1.25, r2:1.45, isTarifa5:false};
+  var WAIT = [19.50, 21.40];
+  // Calendario 2027 del Govern: festivos generales; locales de Palma aparte.
+  var HOLIDAYS = new Set(['01-01','01-06','03-01','03-25','03-26','03-29','05-01','10-12','11-01','12-06','12-08','12-25']);
+  var PALMA_HOLIDAYS = new Set(['01-20','06-24']);
+  var mallorcaTime = new Intl.DateTimeFormat('en-GB', {timeZone:'Europe/Madrid', year:'numeric', month:'2-digit', day:'2-digit', weekday:'short', hour:'2-digit', minute:'2-digit', hourCycle:'h23'});
   var ORIG = {
     palma: {label:"Palma (Centro)",   b1:2.50,  b2:2.85,  r1:1.25, r2:1.45, isTarifa5:false, kmOnly:false},
     aero:  {label:"Aeropuerto",       b1:17.65, b2:17.65, r1:1.25, r2:1.45, isTarifa5:true,  franchiseKm:7, kmOnly:false},
@@ -800,47 +833,49 @@
     return base;
   }
 
+  function isInter(){ return state.origin === "otros" && el("regime").value === "inter"; }
+
   function extras(){
     var phone = el("iPhone").checked ? SUP.emisora : 0;
-    var apt = (state.origin === "palma" && el("iApt").checked) ? SUP.apt : 0;
-    var pax = parseFloat(el("iPax").value) || 0;
-    var nav = el("iNav").checked ? SUP.nav : 0;
+    var apt = (!el("aptRow").hidden && el("iApt").checked) ? SUP.apt : 0;
+    var pax = isInter() ? 0 : (parseFloat(el("iPax").value) || 0);
+    var nav = (!isInter() && el("iNav").checked) ? SUP.nav : 0;
     var m1 = el("iM1").checked ? SUP.m1 : 0;
     var m2 = el("iM2").checked ? SUP.m2 : 0;
     return {phone:phone, apt:apt, pax:pax, nav:nav, m1:m1, m2:m2, total:r2(phone+apt+pax+nav+m1+m2)};
   }
 
-  function calcKm(km, orig, extrasTotal){
-    var o = ORIG[orig] || ORIG.palma;
-    if (o.isTarifa5) {
-      var extraKm = Math.max(0, km - o.franchiseKm);
-      return {
-        extraKm:extraKm,
-        km1:r2(extraKm*o.r1),
-        km2:r2(extraKm*o.r2),
-        t1:r2(o.b1+extraKm*o.r1+extrasTotal),
-        t2:r2(o.b2+extraKm*o.r2+extrasTotal)
-      };
-    }
-    return {
-      extraKm:km,
-      km1:r2(km*o.r1),
-      km2:r2(km*o.r2),
-      t1:r2(o.b1+km*o.r1+extrasTotal),
-      t2:r2(o.b2+km*o.r2+extrasTotal)
-    };
+  function waitMinutes(){
+    var value = parseFloat(el("iWait").value);
+    return el("waitField").hidden || !Number.isFinite(value) || value < 0 ? 0 : value;
   }
 
-  function nowIsDay(){
-    var d = new Date(), day = d.getDay(), h = d.getHours() + d.getMinutes()/60;
-    return (day>=1 && day<=5 && h>=7 && h<21);
+  function calcKm(km, o, extrasTotal, minutes){
+    var extraKm = o.isTarifa5 ? Math.max(0, km - o.franchiseKm) : km;
+    var km1 = r2(extraKm*o.r1), km2 = r2(extraKm*o.r2);
+    var wait1 = r2(minutes*WAIT[0]/60), wait2 = r2(minutes*WAIT[1]/60);
+    return {extraKm:extraKm, km1:km1, km2:km2, wait1:wait1, wait2:wait2,
+      t1:r2(o.b1+km1+wait1+extrasTotal), t2:r2(o.b2+km2+wait2+extrasTotal)};
   }
 
-  function renderTiles(t1, t2){
-    var day = nowIsDay();
+  function nowIsDay(inter, now){
+    var d = Object.fromEntries(mallorcaTime.formatToParts(now).map(function(part){return [part.type, part.value];}));
+    // No marcar «Ahora» fuera del año cubierto por el calendario cargado.
+    if (d.year !== "2027") return null;
+    var date = d.month+"-"+d.day;
+    var local = state.origin === "otros" ? el("iLocalHoliday").checked : PALMA_HOLIDAYS.has(date);
+    var h = Number(d.hour) + Number(d.minute)/60;
+    return !local && !HOLIDAYS.has(date) && d.weekday !== "Sat" && d.weekday !== "Sun" && h >= (inter ? 6 : 7) && h < 21;
+  }
+
+  var displayed = {calc:null, inter:false, day:null};
+  function renderTiles(calc, inter){
+    var day = calc ? nowIsDay(inter, new Date()) : null;
+    displayed = {calc:calc, inter:inter, day:day};
+    var t1 = inter ? 3 : 1, t2 = inter ? 4 : 2, start = inter ? '06' : '07';
     el("tiles").innerHTML =
-      '<div class="tile day'+(day?' now':'')+'"><span class="tname">Tarifa 1 · Diurna (L–V 7:00–21:00 h)'+(day?' <span class="pill">AHORA</span>':'')+'</span><span class="tprice">'+eur(t1)+'</span></div>' +
-      '<div class="tile night'+(!day?' now':'')+'"><span class="tname">Tarifa 2 · Noche / Festivo'+(!day?' <span class="pill">AHORA</span>':'')+'</span><span class="tprice">'+eur(t2)+'</span></div>';
+      '<div class="tile day'+(day===true?' now':'')+'"><span class="tname">Tarifa '+t1+' · Diurna ('+start+':00–21:00)'+(day===true?' <span class="pill">AHORA</span>':'')+'</span><span class="tprice">'+(calc?eur(calc.t1):'—')+'</span></div>' +
+      '<div class="tile night'+(day===false?' now':'')+'"><span class="tname">Tarifa '+t2+' · Noche / Festivo'+(day===false?' <span class="pill">AHORA</span>':'')+'</span><span class="tprice">'+(calc?eur(calc.t2):'—')+'</span></div>';
   }
 
   function syncKmChips(){
@@ -852,6 +887,25 @@
 
   function render(){
     var o = ORIG[state.origin] || ORIG.palma;
+    var inter = isInter(), rates = inter ? INTER : o;
+    var airport = state.origin === "aero", other = state.origin === "otros";
+    var booked = airport && el("iBooked").checked;
+    var ready = !booked && (!other || !!el("regime").value);
+    el("regimeControls").hidden = !other;
+    el("airportControls").hidden = !airport;
+    el("airportNote").textContent = booked
+      ? "La tarifa 5 no se aplica a servicios reservados. Para estimarlos, usa «Otros municipios» y elige el régimen y el suplemento que correspondan."
+      : "Solo tarifa de referencia. Si corresponde la interurbana, elígela en «Otros municipios».";
+    el("waitField").hidden = airport;
+    el("waitNote").hidden = !airport || booked;
+    el("paxRow").hidden = inter;
+    el("navRow").hidden = inter;
+    var scope = booked ? "La app no aplica la tarifa 5 a este servicio reservado."
+      : other && !ready ? "Elige el régimen para ver la estimación. La app no lo decide por ti."
+      : inter ? "Interurbana (T3/T4). Usa la distancia de ida. El cálculo no reproduce los saltos ni el arranque del taxímetro."
+      : airport ? "Referencia: salida de aeropuerto T5. Tras la franquicia, se aplica T1 o T2."
+      : "Tarifa de referencia (T1/T2). La app no decide si una carrera es interurbana.";
+    el("scopeNote").textContent = scope;
     el("originLabel").textContent = "Origen: " + o.label;
     document.querySelectorAll(".origin-option").forEach(function(b){
       b.classList.toggle("on", b.getAttribute("data-origin") === state.origin);
@@ -860,11 +914,11 @@
     var kmOnly = !!o.kmOnly;
     el("modeSeg").hidden = kmOnly;
     el("tableCard").hidden = kmOnly;
-    el("aptRow").hidden = state.origin !== "palma";
-    if (state.origin !== "palma") el("iApt").checked = false;
+    el("aptRow").hidden = state.origin !== "palma" && !other;
+    if (el("aptRow").hidden) el("iApt").checked = false;
 
     var byKm = kmOnly || state.mode === "km";
-    var sup = extras();
+    var sup = extras(), minutes = waitMinutes();
 
     document.querySelectorAll("#modeSeg button").forEach(function(b){
       b.classList.toggle("on", b.getAttribute("data-mode") === (byKm ? "km" : "dest"));
@@ -888,29 +942,30 @@
         : '<b>—</b><span>Escribe y elige un destino de la lista</span>';
     }
 
-    var calc = hasData ? calcKm(km, state.origin, sup.total) : {extraKm:0, km1:0, km2:0, t1:0, t2:0};
-    renderTiles(calc.t1, calc.t2);
-
-    var b = '<thead><tr><th>Concepto</th><th>Tarifa 1</th><th>Tarifa 2</th></tr></thead><tbody>';
+    var calc = hasData && ready ? calcKm(km, rates, sup.total, minutes) : null;
+    renderTiles(calc, inter);
+    el("brk").hidden = !ready;
+    var b = '<thead><tr><th>Concepto</th><th>Tarifa '+(inter?3:1)+'</th><th>Tarifa '+(inter?4:2)+'</th></tr></thead><tbody>';
     if (o.isTarifa5) {
       b += '<tr><td>Tarifa 5 (7 km incluidos)</td><td>'+eur(o.b1)+'</td><td>'+eur(o.b2)+'</td></tr>';
     } else if (state.origin === "puerto") {
       b += '<tr><td>Bajada de bandera (incluye puerto +4,65 €)</td><td>'+eur(o.b1)+'</td><td>'+eur(o.b2)+'</td></tr>';
     } else {
-      b += '<tr><td>Bajada de bandera</td><td>'+eur(o.b1)+'</td><td>'+eur(o.b2)+'</td></tr>';
+      b += '<tr><td>Bajada de bandera</td><td>'+eur(rates.b1)+'</td><td>'+eur(rates.b2)+'</td></tr>';
     }
 
-    if (hasData) {
+    if (calc) {
       b += '<tr><td>Kilómetros ('+nf(o.isTarifa5 ? calc.extraKm : km,1)+' km)</td><td>'+eur(calc.km1)+'</td><td>'+eur(calc.km2)+'</td></tr>';
+      if (minutes) b += '<tr><td>Espera ('+nf(minutes, Number.isInteger(minutes) ? 0 : 1)+' min)</td><td>'+eur(calc.wait1)+'</td><td>'+eur(calc.wait2)+'</td></tr>';
       if (sup.phone) b += '<tr><td>Emisora</td><td>'+eur(sup.phone)+'</td><td>'+eur(sup.phone)+'</td></tr>';
       if (sup.apt) b += '<tr><td>Aeropuerto / puerto</td><td>'+eur(sup.apt)+'</td><td>'+eur(sup.apt)+'</td></tr>';
       if (sup.pax) b += '<tr><td>Pasajeros</td><td>'+eur(sup.pax)+'</td><td>'+eur(sup.pax)+'</td></tr>';
       if (sup.nav) b += '<tr><td>Navidad / Año Nuevo</td><td>'+eur(sup.nav)+'</td><td>'+eur(sup.nav)+'</td></tr>';
       if (sup.m1) b += '<tr><td>Montaña 1</td><td>'+eur(sup.m1)+'</td><td>'+eur(sup.m1)+'</td></tr>';
       if (sup.m2) b += '<tr><td>Montaña 2</td><td>'+eur(sup.m2)+'</td><td>'+eur(sup.m2)+'</td></tr>';
-      b += '<tr class="tot"><td>Total al cliente</td><td>'+eur(calc.t1)+'</td><td>'+eur(calc.t2)+'</td></tr>';
+      b += '<tr class="tot"><td>Estimación total</td><td>'+eur(calc.t1)+'</td><td>'+eur(calc.t2)+'</td></tr>';
     } else {
-      b += '<tr class="tot"><td>Total al cliente</td><td>—</td><td>—</td></tr>';
+      b += '<tr class="tot"><td>Estimación total</td><td>—</td><td>—</td></tr>';
     }
     b += '</tbody>';
     el("brk").innerHTML = b;
@@ -935,10 +990,11 @@
 
   function renderTable(){
     if (ORIG[state.origin].kmOnly) return;
-    var list = matches(state.filter), sup = extras().total;
+    var ready = !(state.origin === "aero" && el("iBooked").checked);
+    var list = matches(state.filter), sup = extras().total, minutes = waitMinutes();
     el("tbody").innerHTML = list.map(function(idx){
-      var c = calcKm(kmFor(idx,state.origin), state.origin, sup);
-      return '<tr'+(state.mode==="dest"&&idx===state.dest?' class="sel"':'')+' data-i="'+idx+'"><td>'+DESTS[idx][0]+'</td><td>'+nf(kmFor(idx,state.origin),0)+'</td><td>'+eur(c.t1)+'</td><td>'+eur(c.t2)+'</td></tr>';
+      var c = ready ? calcKm(kmFor(idx,state.origin), ORIG[state.origin], sup, minutes) : null;
+      return '<tr'+(state.mode==="dest"&&idx===state.dest?' class="sel"':'')+' data-i="'+idx+'"><td>'+DESTS[idx][0]+'</td><td>'+nf(kmFor(idx,state.origin),0)+'</td><td>'+(c?eur(c.t1):'—')+'</td><td>'+(c?eur(c.t2):'—')+'</td></tr>';
     }).join("");
     el("count").textContent = list.length + " destinos";
   }
@@ -963,6 +1019,7 @@
   document.querySelectorAll(".origin-option").forEach(function(btn){
     btn.addEventListener("click", function(){
       state.origin = btn.getAttribute("data-origin");
+      el("iApt").checked = false;
       if (ORIG[state.origin].kmOnly) {
         state.mode = "km";
         el("suggest").classList.remove("open");
@@ -991,7 +1048,7 @@
     });
   });
 
-  ["ikm","iPhone","iApt","iPax","iNav"].forEach(function(id){
+  ["ikm","iPhone","iApt","iPax","iNav","iWait","regime","iBooked","iLocalHoliday"].forEach(function(id){
     el(id).addEventListener("input", function(){ render(); renderTable(); });
     el(id).addEventListener("change", function(){ render(); renderTable(); });
   });
@@ -1014,6 +1071,7 @@
       el("ikm").value = v;
       state.manualKm = v;
       render();
+      renderTable();
     });
   });
 
@@ -1052,6 +1110,12 @@
     window.scrollTo({top:0, behavior:"smooth"});
   });
 
+  // Actualizar el indicador de hora si la calculadora queda abierta.
+  function refreshHour(){
+    if (displayed.calc && nowIsDay(displayed.inter, new Date()) !== displayed.day) renderTiles(displayed.calc, displayed.inter);
+  }
+  window.addEventListener("focus", refreshHour);
+  setInterval(refreshHour, 30000);
   render();
   renderTable();
 })();

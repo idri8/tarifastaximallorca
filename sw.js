@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = `taxi-mallorca:${scope}:`;
-const version = `${prefix}v5`;
+const version = `${prefix}v6`;
 const url = (path) => new URL(path, scope).href;
 const home = url('./index.html');
 const installer = url('./instalar.html');
@@ -35,8 +35,8 @@ self.addEventListener('fetch', (event) => {
   const asset = navigateHome ? home : navigation && path === installer ? installer : req.url;
   if (!files.includes(asset)) return;
   event.respondWith((async () => {
-    if (navigateHome) {
-      // An online installation should read the current icon declarations, not an old app shell.
+    if (navigation && (navigateHome || path === installer)) {
+      // Prefer the current calculator and installer online; fall back to the precached release.
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 2200);
       try {
