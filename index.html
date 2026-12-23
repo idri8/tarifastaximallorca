@@ -564,6 +564,58 @@
   table.list tbody tr:hover td{background:#fff8e1}
   table.list tr.sel td{background:#fff0b3;font-weight:700}
   table.list tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--ink)}
+  /* Instalación de la app */
+  .install-row{
+    position:relative;
+    display:grid;
+    place-items:center;
+    width:100%;
+    min-height:84px;
+  }
+  .install-button,.install-close{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-height:44px;
+    gap:5px;
+    padding:0 10px;
+    border:1px solid var(--line);
+    border-radius:13px;
+    background:var(--card);
+    color:var(--ink);
+    font:inherit;
+    font-size:.82rem;
+    font-weight:800;
+    cursor:pointer;
+  }
+  .install-button{
+    position:absolute;
+    inset-inline-end:0;
+    top:50%;
+    transform:translateY(-50%);
+  }
+  .install-button svg{width:17px;height:17px}
+  .install-button:focus-visible,.install-close:focus-visible{
+    outline:2px solid var(--ink);
+    outline-offset:2px;
+  }
+  .install-button:hover,.install-close:hover{background:#fff8e1}
+  .install-help{
+    width:min(26rem,calc(100% - 32px));
+    max-height:calc(100% - 32px);
+    padding:22px;
+    border:1px solid var(--line);
+    border-radius:18px;
+    background:var(--card);
+    color:var(--ink);
+    box-shadow:0 12px 40px rgba(20,20,20,.2);
+  }
+  .install-help::backdrop{background:rgba(20,20,20,.48)}
+  .install-help h2{font-size:1.25rem;margin:0 0 12px;text-transform:none}
+  .install-help p{margin:0 0 12px;line-height:1.45}
+  .install-help form{display:flex;justify-content:flex-end;margin-top:16px}
+  @media (display-mode:standalone){.install-button{display:none}}
+  .install-button[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -571,14 +623,22 @@
 
   <!-- Cabecera centrada -->
   <header class="hero">
-    <div class="logo-wrap" aria-label="Taxi Mallorca">
-      <img
-        id="logoImg"
-        src="./icon-mallorca-192.png"
-        alt="Emblema de Mallorca"
-        class="logo"
-        onerror="this.parentElement.hidden=true;this.parentElement.style.display='none';"
-      />
+    <div class="install-row">
+      <div class="logo-wrap" aria-label="Taxi Mallorca">
+        <img
+          id="logoImg"
+          src="./icon-mallorca-192.png"
+          alt="Emblema de Mallorca"
+          class="logo"
+          onerror="this.parentElement.hidden=true;this.parentElement.style.display='none';"
+        />
+      </div>
+      <button class="install-button" id="installButton" type="button" aria-haspopup="dialog" aria-controls="installHelp">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>
+        </svg>
+        <span>Instalar</span>
+      </button>
     </div>
 
     <div>
@@ -607,6 +667,14 @@
       </div>
     </div>
   </header>
+
+  <dialog class="install-help" id="installHelp" aria-labelledby="installTitle">
+    <h2 id="installTitle">Instala la app</h2>
+    <p><strong>iPhone o iPad:</strong> abre esta página en Safari, toca «Compartir» y elige «Añadir a pantalla de inicio».</p>
+    <p><strong>Android:</strong> abre el menú de Chrome y elige «Instalar aplicación» o «Añadir a pantalla de inicio».</p>
+    <p>Abre la app una vez con internet para usarla luego sin conexión.</p>
+    <form method="dialog"><button class="install-close" type="submit">Cerrar</button></form>
+  </dialog>
 
   <span id="offlineStatus" hidden></span>
 
@@ -1610,6 +1678,14 @@
   render();
   renderTable();
 })();
+</script>
+<script>
+  (() => {
+    const button = document.getElementById('installButton');
+    const dialog = document.getElementById('installHelp');
+    if (navigator.standalone) button.hidden = true;
+    button.addEventListener('click', () => dialog.showModal());
+  })();
 </script>
 <script src="./offline.js" defer></script>
 </body>
