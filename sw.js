@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = `taxi-mallorca:${scope}:`;
-const version = `${prefix}v17`;
+const version = `${prefix}v18`;
 const url = (path) => new URL(path, scope).href;
 const home = url('./index.html');
 const installer = url('./instalar.html');
