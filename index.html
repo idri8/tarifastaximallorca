@@ -903,8 +903,9 @@
       : other && !ready ? "Elige el régimen para ver la estimación. La app no lo decide por ti."
       : inter ? "Interurbana (T3/T4). Usa la distancia de ida. El cálculo no reproduce los saltos ni el arranque del taxímetro."
       : airport ? "Referencia: salida de aeropuerto T5. Tras la franquicia, se aplica T1 o T2."
-      : "Tarifa de referencia (T1/T2). La app no decide si una carrera es interurbana.";
+      : "";
     el("scopeNote").textContent = scope;
+    el("scopeNote").hidden = !scope;
     el("originLabel").textContent = "Origen: " + o.label;
     document.querySelectorAll(".origin-option").forEach(function(b){
       b.classList.toggle("on", b.getAttribute("data-origin") === state.origin);
