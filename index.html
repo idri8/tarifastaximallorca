@@ -190,8 +190,6 @@
   #routeCard{position:relative;z-index:20}
   #resultCard,#supCard,#tableCard{position:relative;z-index:1}
 
-  #localityField{display:block;margin-bottom:14px}#localityField[hidden]{display:none}
-  #locality{width:100%;max-width:100%;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);padding:10px 12px;font:inherit;font-size:.9rem}
   .route-hint{margin:8px 0 0;color:var(--muted);font-size:.78rem;line-height:1.45}
   .route-hint a{color:inherit}
   .km-estimate{display:block;font-size:.7rem;color:var(--muted);white-space:nowrap}
@@ -616,12 +614,6 @@
     <!-- 1. Calculadora unificada -->
     <section class="card" id="routeCard">
       <h2>Calculadora</h2>
-      <label id="localityField" hidden>
-        <span class="lbl">Localidad de origen (festivos 2027)</span>
-        <select id="locality"></select>
-        <span class="route-hint">Se usa para indicar qué tarifa corresponde ahora.</span>
-      </label>
-
       <div class="seg" id="modeSeg">
         <button type="button" data-mode="km" class="on">Por kilómetros</button>
         <button type="button" data-mode="dest">Buscar destino</button>
@@ -1290,7 +1282,7 @@
     ["Villafranca de Bonany",42]
   ];
 
-  var state = {origin:"palma", mode:"km", dest:-1, manualKm:10, filter:"", sugIndex:-1};
+  var state = {origin:"urbana", mode:"km", dest:-1, manualKm:10, filter:"", sugIndex:-1};
 
   function el(id){ return document.getElementById(id); }
   function nf(n, d){ return new Intl.NumberFormat("es-ES",{minimumFractionDigits:d,maximumFractionDigits:d}).format(n); }
@@ -1345,11 +1337,10 @@
     // No marcar «Ahora» fuera del año cubierto por el calendario cargado.
     if (d.year !== "2027") return null;
     var date = d.month+"-"+d.day;
-    var locality = state.origin === "otros" ? el("locality").value : "Palma";
-    var local = !!LOCAL_HOLIDAYS[locality]?.includes(date);
+    var local = state.origin !== "otros" && LOCAL_HOLIDAYS.Palma.includes(date);
     var h = Number(d.hour) + Number(d.minute)/60;
     if (local || HOLIDAYS.has(date) || d.weekday === "Sat" || d.weekday === "Sun" || h < (inter ? 6 : 7) || h >= 21) return false;
-    return locality ? true : null;
+    return true;
   }
 
   var displayed = {calc:null, inter:false, day:null};
@@ -1387,7 +1378,6 @@
     });
 
     var kmOnly = !!o.kmOnly;
-    el("localityField").hidden = state.origin !== "otros";
     el("modeSeg").hidden = kmOnly;
     el("tableCard").hidden = kmOnly;
     el("aptRow").hidden = !!o.aptIncluded;
@@ -1499,7 +1489,6 @@
   function selectOrigin(origin, group){
     if (origin !== state.origin) {
       state.origin = origin;
-      el("locality").value = origin === "urbana" ? "Palma" : "";
       el("iApt").checked = false;
     }
     if (ORIG[state.origin].kmOnly) {
@@ -1550,12 +1539,7 @@
     });
   });
 
-  var localityPicker = el("locality");
-  localityPicker.add(new Option("Elige una localidad", ""));
-  Object.keys(LOCAL_HOLIDAYS).sort(function(a,b){ return a.localeCompare(b,"ca"); }).forEach(function(name){
-    localityPicker.add(new Option(name,name));
-  });
-  ["ikm","iPhone","iApt","iPax","iNav","iWait","locality"].forEach(function(id){
+  ["ikm","iPhone","iApt","iPax","iNav","iWait"].forEach(function(id){
     el(id).addEventListener("input", function(){ render(); renderTable(); });
     el(id).addEventListener("change", function(){ render(); renderTable(); });
   });
