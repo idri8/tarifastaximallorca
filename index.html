@@ -585,13 +585,9 @@
     <!-- Menús de origen -->
     <div class="origin-picker" id="originPicker" role="group" aria-label="Origen de la carrera">
       <div class="origin-group" data-regime="urban">
-        <button type="button" class="origin-trigger" aria-expanded="false" aria-controls="urbanOrigins">
-          <span><strong>Urbano</strong><span class="origin-label">Elegir origen</span></span>
-          <span class="chev" aria-hidden="true">▾</span>
+        <button type="button" class="origin-trigger origin-direct" data-origin="urbana" aria-label="Urbana">
+          <strong>Urbana</strong>
         </button>
-        <div class="origin-menu" id="urbanOrigins" hidden>
-          <button type="button" class="origin-option" data-origin="urbana">Urbana</button>
-        </div>
       </div>
       <div class="origin-group current" data-regime="inter">
         <button type="button" class="origin-trigger" aria-expanded="false" aria-controls="interOrigins">
@@ -892,7 +888,8 @@
     originGroups.forEach(function(group){
       var current = group.dataset.regime === o.fixedRegime;
       group.classList.toggle("current", current);
-      group.querySelector(".origin-label").textContent = current ? o.label : "Elegir origen";
+      var label = group.querySelector(".origin-label");
+      if (label) label.textContent = current ? o.label : "Elegir origen";
     });
     document.querySelectorAll(".origin-option").forEach(function(b){
       var current = b.dataset.origin === state.origin;
@@ -997,21 +994,16 @@
   var originGroups = originPicker.querySelectorAll(".origin-group");
   function openOriginMenu(openGroup){
     originGroups.forEach(function(group){
+      var menu = group.querySelector(".origin-menu");
+      if (!menu) return;
       var open = group === openGroup;
       group.querySelector(".origin-trigger").setAttribute("aria-expanded", String(open));
-      group.querySelector(".origin-menu").hidden = !open;
+      menu.hidden = !open;
     });
   }
-  originPicker.addEventListener("click", function(ev){
-    var trigger = ev.target.closest(".origin-trigger");
-    if (trigger) {
-      openOriginMenu(trigger.getAttribute("aria-expanded") === "true" ? null : trigger.closest(".origin-group"));
-      return;
-    }
-    var option = ev.target.closest(".origin-option");
-    if (!option) return;
-    if (option.dataset.origin !== state.origin) {
-      state.origin = option.dataset.origin;
+  function selectOrigin(origin, group){
+    if (origin !== state.origin) {
+      state.origin = origin;
       el("iApt").checked = false;
     }
     if (ORIG[state.origin].kmOnly) {
@@ -1021,7 +1013,22 @@
     openOriginMenu(null);
     render();
     renderTable();
-    option.closest(".origin-group").querySelector(".origin-trigger").focus();
+    if (group) group.querySelector(".origin-trigger").focus();
+  }
+  originPicker.addEventListener("click", function(ev){
+    var direct = ev.target.closest(".origin-direct");
+    if (direct) {
+      selectOrigin(direct.dataset.origin, direct.closest(".origin-group"));
+      return;
+    }
+    var trigger = ev.target.closest(".origin-trigger");
+    if (trigger) {
+      openOriginMenu(trigger.getAttribute("aria-expanded") === "true" ? null : trigger.closest(".origin-group"));
+      return;
+    }
+    var option = ev.target.closest(".origin-option");
+    if (!option) return;
+    selectOrigin(option.dataset.origin, option.closest(".origin-group"));
   });
   originPicker.addEventListener("keydown", function(ev){
     var trigger = originPicker.querySelector('.origin-trigger[aria-expanded="true"]');
