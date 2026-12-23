@@ -214,7 +214,6 @@
   }
 
   [hidden]{display:none !important}
-  .fare-note{font-size:.81rem;line-height:1.45;color:#55554e;margin:0 0 10px}
   .fare-controls{display:grid;gap:10px;margin-bottom:12px}
   .fare-controls .check{justify-content:flex-start}
   #waitField{display:block;margin-top:12px}
@@ -605,15 +604,15 @@
     <section class="card" id="routeCard">
       <h2>Calculadora</h2>
 
-      <div class="fare-controls" id="regimeControls" hidden>
+      <div class="fare-controls">
         <label class="field"><span class="lbl">Régimen de la carrera</span>
           <select id="regime">
-            <option value="">Elige el régimen aplicable</option>
-            <option value="ref">Referencia (T1 / T2)</option>
-            <option value="inter">Interurbana (T3 / T4)</option>
+            <option value="" disabled>Elige el régimen aplicable</option>
+            <option value="urban">Urbana (T1 / T2)</option>
+            <option value="inter" selected>Interurbana (T3 / T4)</option>
           </select>
         </label>
-        <label class="check"><input type="checkbox" id="iLocalHoliday"><span>Es festivo local en el lugar del servicio</span></label>
+        <label class="check" id="localHolidayRow" hidden><input type="checkbox" id="iLocalHoliday"><span>Es festivo local en el lugar del servicio</span></label>
       </div>
       <div class="seg" id="modeSeg">
         <button type="button" data-mode="km" class="on">Por kilómetros</button>
@@ -652,7 +651,6 @@
     <!-- 2. Precio al cliente -->
     <section class="card" id="resultCard" aria-live="polite">
       <h2>Precio al cliente</h2>
-      <p class="fare-note" id="scopeNote"></p>
       <div class="tiles" id="tiles"></div>
       <table class="brk" id="brk"></table>
     </section>
@@ -685,7 +683,7 @@
       </div>
       <div class="tblwrap">
         <table class="list">
-          <thead><tr><th>Destino</th><th>km</th><th>T1 Diurna</th><th>T2 Noche/Fest.</th></tr></thead>
+          <thead><tr><th>Destino</th><th>km</th><th id="tableDay">T3 Diurna</th><th id="tableNight">T4 Noche/Fest.</th></tr></thead>
           <tbody id="tbody"></tbody>
         </table>
       </div>
@@ -698,17 +696,20 @@
   'use strict';
 
   // Tarifas 2027: BOIB núm. 155 (referencia) y núm. 156 (interurbana).
-  var INTER = {b1:3.35, b2:4.25, r1:1.25, r2:1.45, isTarifa5:false};
+  var URBAN = {b1:2.50, b2:2.85};
+  var INTER = {b1:3.35, b2:4.25};
+  var AIRPORT_URBAN = {b1:17.65, b2:17.65, franchiseKm:7};
+  var KM = [1.25, 1.45];
   var WAIT = [19.50, 21.40];
   // Calendario 2027 del Govern: festivos generales; locales de Palma aparte.
   var HOLIDAYS = new Set(['01-01','01-06','03-01','03-25','03-26','03-29','05-01','10-12','11-01','12-06','12-08','12-25']);
   var PALMA_HOLIDAYS = new Set(['01-20','06-24']);
   var mallorcaTime = new Intl.DateTimeFormat('en-GB', {timeZone:'Europe/Madrid', year:'numeric', month:'2-digit', day:'2-digit', weekday:'short', hour:'2-digit', minute:'2-digit', hourCycle:'h23'});
   var ORIG = {
-    palma: {label:"Palma (Centro)",   b1:2.50,  b2:2.85,  r1:1.25, r2:1.45, isTarifa5:false, kmOnly:false},
-    aero:  {label:"Aeropuerto",       b1:17.65, b2:17.65, r1:1.25, r2:1.45, isTarifa5:true,  franchiseKm:7, kmOnly:false},
-    puerto:{label:"Puerto",           b1:7.15,  b2:7.50,  r1:1.25, r2:1.45, isTarifa5:false, kmOnly:false},
-    otros: {label:"Otros municipios", b1:2.50,  b2:2.85,  r1:1.25, r2:1.45, isTarifa5:false, kmOnly:true}
+    palma: {label:"Palma (Centro)", defaultRegime:"inter"},
+    aero:  {label:"Aeropuerto", defaultRegime:"inter"},
+    puerto:{label:"Puerto", defaultRegime:"inter"},
+    otros: {label:"Otros municipios", defaultRegime:"", kmOnly:true}
   };
 
   var SUP = {
@@ -827,11 +828,17 @@
     return base;
   }
 
-  function isInter(){ return state.origin === "otros" && el("regime").value === "inter"; }
+  function isInter(){ return el("regime").value === "inter"; }
+
+  function currentRates(){
+    return isInter() ? INTER : state.origin === "aero" ? AIRPORT_URBAN : URBAN;
+  }
 
   function extras(){
     var phone = el("iPhone").checked ? SUP.emisora : 0;
-    var apt = (!el("aptRow").hidden && el("iApt").checked) ? SUP.apt : 0;
+    // Puerto en urbana conserva el suplemento que antes se sumaba a la bajada.
+    var portUrban = state.origin === "puerto" && el("regime").value === "urban";
+    var apt = (portUrban || (!el("aptRow").hidden && el("iApt").checked)) ? SUP.apt : 0;
     var pax = isInter() ? 0 : (parseFloat(el("iPax").value) || 0);
     var nav = (!isInter() && el("iNav").checked) ? SUP.nav : 0;
     var m1 = el("iM1").checked ? SUP.m1 : 0;
@@ -845,8 +852,8 @@
   }
 
   function calcKm(km, o, extrasTotal, minutes){
-    var extraKm = o.isTarifa5 ? Math.max(0, km - o.franchiseKm) : km;
-    var km1 = r2(extraKm*o.r1), km2 = r2(extraKm*o.r2);
+    var extraKm = Math.max(0, km - (o.franchiseKm || 0));
+    var km1 = r2(extraKm*KM[0]), km2 = r2(extraKm*KM[1]);
     var wait1 = r2(minutes*WAIT[0]/60), wait2 = r2(minutes*WAIT[1]/60);
     return {extraKm:extraKm, km1:km1, km2:km2, wait1:wait1, wait2:wait2,
       t1:r2(o.b1+km1+wait1+extrasTotal), t2:r2(o.b2+km2+wait2+extrasTotal)};
@@ -881,16 +888,15 @@
 
   function render(){
     var o = ORIG[state.origin] || ORIG.palma;
-    var inter = isInter(), rates = inter ? INTER : o;
-    var airport = state.origin === "aero", other = state.origin === "otros";
-    var ready = !other || !!el("regime").value;
-    el("regimeControls").hidden = !other;
-    el("waitField").hidden = airport;
+    var inter = isInter(), rates = currentRates();
+    var airport = state.origin === "aero", port = state.origin === "puerto";
+    var ready = !!el("regime").value;
+    el("localHolidayRow").hidden = state.origin !== "otros";
+    // La estimación urbana de aeropuerto mantiene la franquicia por distancia.
+    el("waitField").hidden = !!rates.franchiseKm;
     el("paxRow").hidden = inter;
     el("navRow").hidden = inter;
-    var scope = !ready ? "Elige el régimen para ver la estimación. La app no lo decide por ti." : "";
-    el("scopeNote").textContent = scope;
-    el("scopeNote").hidden = !scope;
+    el("resultCard").hidden = !ready;
     el("originLabel").textContent = "Origen: " + o.label;
     document.querySelectorAll(".origin-option").forEach(function(b){
       b.classList.toggle("on", b.getAttribute("data-origin") === state.origin);
@@ -899,8 +905,7 @@
     var kmOnly = !!o.kmOnly;
     el("modeSeg").hidden = kmOnly;
     el("tableCard").hidden = kmOnly;
-    el("aptRow").hidden = state.origin !== "palma" && !other;
-    if (el("aptRow").hidden) el("iApt").checked = false;
+    el("aptRow").hidden = (airport || port) && !inter;
 
     var byKm = kmOnly || state.mode === "km";
     var sup = extras(), minutes = waitMinutes();
@@ -929,18 +934,11 @@
 
     var calc = hasData && ready ? calcKm(km, rates, sup.total, minutes) : null;
     renderTiles(calc, inter);
-    el("brk").hidden = !ready;
     var b = '<thead><tr><th>Concepto</th><th>Tarifa '+(inter?3:1)+'</th><th>Tarifa '+(inter?4:2)+'</th></tr></thead><tbody>';
-    if (o.isTarifa5) {
-      b += '<tr><td>Tarifa 5 (7 km incluidos)</td><td>'+eur(o.b1)+'</td><td>'+eur(o.b2)+'</td></tr>';
-    } else if (state.origin === "puerto") {
-      b += '<tr><td>Bajada de bandera (incluye puerto +4,65 €)</td><td>'+eur(o.b1)+'</td><td>'+eur(o.b2)+'</td></tr>';
-    } else {
-      b += '<tr><td>Bajada de bandera</td><td>'+eur(rates.b1)+'</td><td>'+eur(rates.b2)+'</td></tr>';
-    }
+    b += '<tr><td>'+(rates.franchiseKm ? 'Tarifa 5 (7 km incluidos)' : 'Bajada de bandera')+'</td><td>'+eur(rates.b1)+'</td><td>'+eur(rates.b2)+'</td></tr>';
 
     if (calc) {
-      b += '<tr><td>Kilómetros ('+nf(o.isTarifa5 ? calc.extraKm : km,1)+' km)</td><td>'+eur(calc.km1)+'</td><td>'+eur(calc.km2)+'</td></tr>';
+      b += '<tr><td>Kilómetros ('+nf(calc.extraKm,1)+' km)</td><td>'+eur(calc.km1)+'</td><td>'+eur(calc.km2)+'</td></tr>';
       if (minutes) b += '<tr><td>Espera ('+nf(minutes, Number.isInteger(minutes) ? 0 : 1)+' min)</td><td>'+eur(calc.wait1)+'</td><td>'+eur(calc.wait2)+'</td></tr>';
       if (sup.phone) b += '<tr><td>Emisora</td><td>'+eur(sup.phone)+'</td><td>'+eur(sup.phone)+'</td></tr>';
       if (sup.apt) b += '<tr><td>Aeropuerto / puerto</td><td>'+eur(sup.apt)+'</td><td>'+eur(sup.apt)+'</td></tr>';
@@ -976,8 +974,11 @@
   function renderTable(){
     if (ORIG[state.origin].kmOnly) return;
     var list = matches(state.filter), sup = extras().total, minutes = waitMinutes();
+    var rates = currentRates(), inter = isInter();
+    el("tableDay").textContent = inter ? "T3 Diurna" : "T1 Diurna";
+    el("tableNight").textContent = inter ? "T4 Noche/Fest." : "T2 Noche/Fest.";
     el("tbody").innerHTML = list.map(function(idx){
-      var c = calcKm(kmFor(idx,state.origin), ORIG[state.origin], sup, minutes);
+      var c = calcKm(kmFor(idx,state.origin), rates, sup, minutes);
       return '<tr'+(state.mode==="dest"&&idx===state.dest?' class="sel"':'')+' data-i="'+idx+'"><td>'+DESTS[idx][0]+'</td><td>'+nf(kmFor(idx,state.origin),0)+'</td><td>'+eur(c.t1)+'</td><td>'+eur(c.t2)+'</td></tr>';
     }).join("");
     el("count").textContent = list.length + " destinos";
@@ -1002,8 +1003,14 @@
 
   document.querySelectorAll(".origin-option").forEach(function(btn){
     btn.addEventListener("click", function(){
-      state.origin = btn.getAttribute("data-origin");
-      el("iApt").checked = false;
+      var origin = btn.getAttribute("data-origin");
+      if (origin !== state.origin) {
+        state.origin = origin;
+        el("regime").value = ORIG[origin].defaultRegime;
+        // El suplemento corresponde a las salidas interurbanas del aeropuerto.
+        // En el puerto depende de si el viaje incluye transporte marítimo.
+        el("iApt").checked = origin === "aero";
+      }
       if (ORIG[state.origin].kmOnly) {
         state.mode = "km";
         el("suggest").classList.remove("open");
