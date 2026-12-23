@@ -190,7 +190,7 @@
   #routeCard{position:relative;z-index:20}
   #resultCard,#supCard,#tableCard{position:relative;z-index:1}
 
-  #localityField{display:block;margin-bottom:14px}
+  #localityField{display:block;margin-bottom:14px}#localityField[hidden]{display:none}
   #locality{width:100%;max-width:100%;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);padding:10px 12px;font:inherit;font-size:.9rem}
   .route-hint{margin:8px 0 0;color:var(--muted);font-size:.78rem;line-height:1.45}
   .route-hint a{color:inherit}
@@ -1345,7 +1345,7 @@
     // No marcar «Ahora» fuera del año cubierto por el calendario cargado.
     if (d.year !== "2027") return null;
     var date = d.month+"-"+d.day;
-    var locality = ORIG[state.origin].kmOnly ? el("locality").value : "Palma";
+    var locality = state.origin === "otros" ? el("locality").value : "Palma";
     var local = !!LOCAL_HOLIDAYS[locality]?.includes(date);
     var h = Number(d.hour) + Number(d.minute)/60;
     if (local || HOLIDAYS.has(date) || d.weekday === "Sat" || d.weekday === "Sun" || h < (inter ? 6 : 7) || h >= 21) return false;
@@ -1387,7 +1387,7 @@
     });
 
     var kmOnly = !!o.kmOnly;
-    el("localityField").hidden = !kmOnly;
+    el("localityField").hidden = state.origin !== "otros";
     el("modeSeg").hidden = kmOnly;
     el("tableCard").hidden = kmOnly;
     el("aptRow").hidden = !!o.aptIncluded;
