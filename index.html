@@ -85,22 +85,28 @@
     font-weight:700;
   }
 
-  /* Desplegable de origen */
+  /* Menús de origen */
   .origin-picker{
     position:relative;
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
     width:min(100%,420px);
     margin:8px auto 0;
     z-index:40;
   }
+  .origin-group{position:relative;min-width:0}
+  .origin-trigger,.origin-option{-webkit-tap-highlight-color:transparent}
   .origin-trigger{
     width:100%;
+    min-height:58px;
     display:flex;
     align-items:center;
-    gap:12px;
-    padding:13px 16px;
+    gap:8px;
+    padding:8px 12px;
     border-radius:14px;
     border:1.5px solid var(--ink);
-    background:linear-gradient(135deg,#ffd83d,var(--accent));
+    background:#fff3bf;
     color:var(--ink);
     font:inherit;
     font-size:.96rem;
@@ -110,44 +116,40 @@
     touch-action:manipulation;
     text-align:left;
   }
-  .origin-trigger .burger{
-    display:inline-flex;
-    flex-direction:column;
-    gap:3px;
-    width:18px;
-    flex:0 0 18px;
+  .origin-group.current .origin-trigger{
+    background:linear-gradient(135deg,#ffd83d,var(--accent));
   }
-  .origin-trigger .burger span{
-    display:block;
-    height:2px;
-    background:var(--ink);
-    border-radius:2px;
+  .origin-trigger:focus-visible,.origin-option:focus-visible{
+    outline:2px solid var(--ink);
+    outline-offset:2px;
   }
+  .origin-trigger strong,.origin-label{display:block}
+  .origin-label{font-size:.76rem;font-weight:600}
   .origin-trigger .chev{
     margin-left:auto;
     font-size:.85rem;
     transition:transform .16s ease;
   }
-  .origin-picker.open .origin-trigger .chev{
-    transform:rotate(180deg);
-  }
+  .origin-trigger[aria-expanded="true"] .chev{transform:rotate(180deg)}
   .origin-menu{
-    display:none;
+    position:absolute;
+    top:calc(100% + 6px);
+    inset-inline-start:0;
+    width:max(100%,156px);
+    display:flex;
     flex-direction:column;
-    gap:8px;
-    margin-top:10px;
-    padding:10px;
+    gap:6px;
+    padding:8px;
     background:var(--card);
     border:1px solid var(--line);
-    border-radius:16px;
+    border-radius:14px;
     box-shadow:0 18px 34px -18px rgba(20,20,20,.35);
   }
-  .origin-picker.open .origin-menu{
-    display:flex;
-  }
+  .origin-group:last-child .origin-menu{inset-inline: auto 0}
   .origin-option{
     width:100%;
-    padding:12px 14px;
+    min-height:44px;
+    padding:9px 8px;
     border-radius:12px;
     border:1px solid var(--line);
     background:#fff;
@@ -214,10 +216,7 @@
   }
 
   [hidden]{display:none !important}
-  .fare-controls{display:grid;gap:10px;margin-bottom:12px}
-  .fare-controls .check{justify-content:flex-start}
   #waitField{display:block;margin-top:12px}
-  #regime{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff;color:var(--ink);font:inherit}
   .lbl{
     display:block;
     font-size:.8rem;
@@ -583,19 +582,28 @@
       <p class="sub">Mallorca</p>
     </div>
 
-    <!-- Desplegable de origen -->
-    <div class="origin-picker" id="originPicker">
-      <button type="button" class="origin-trigger" id="originTrigger" aria-expanded="false" aria-controls="originMenu">
-        <span class="burger" aria-hidden="true"><span></span><span></span><span></span></span>
-        <span id="originLabel">Origen: Palma (Centro)</span>
-        <span class="chev" aria-hidden="true">▾</span>
-      </button>
-      <div class="origin-menu" id="originMenu" role="listbox" aria-label="Origen del servicio">
-        <button type="button" class="origin-option on" data-origin="palma">Palma (Centro)</button>
-        <button type="button" class="origin-option" data-origin="aero">Aeropuerto</button>
-        <button type="button" class="origin-option" data-origin="puerto">Puerto</button>
-        <button type="button" class="origin-option" data-origin="urbana">Urbana</button>
-        <button type="button" class="origin-option" data-origin="otros">Otros municipios</button>
+    <!-- Menús de origen -->
+    <div class="origin-picker" id="originPicker" role="group" aria-label="Origen de la carrera">
+      <div class="origin-group" data-regime="urban">
+        <button type="button" class="origin-trigger" aria-expanded="false" aria-controls="urbanOrigins">
+          <span><strong>Urbano</strong><span class="origin-label">Elegir origen</span></span>
+          <span class="chev" aria-hidden="true">▾</span>
+        </button>
+        <div class="origin-menu" id="urbanOrigins" hidden>
+          <button type="button" class="origin-option" data-origin="urbana">Urbana</button>
+        </div>
+      </div>
+      <div class="origin-group current" data-regime="inter">
+        <button type="button" class="origin-trigger" aria-expanded="false" aria-controls="interOrigins">
+          <span><strong>Interurbano</strong><span class="origin-label">Palma (Centro)</span></span>
+          <span class="chev" aria-hidden="true">▾</span>
+        </button>
+        <div class="origin-menu" id="interOrigins" hidden>
+          <button type="button" class="origin-option on" data-origin="palma" aria-current="true">Palma (Centro)</button>
+          <button type="button" class="origin-option" data-origin="aero">Aeropuerto</button>
+          <button type="button" class="origin-option" data-origin="puerto">Puerto</button>
+          <button type="button" class="origin-option" data-origin="otros">Otros municipios</button>
+        </div>
       </div>
     </div>
   </header>
@@ -607,16 +615,6 @@
     <section class="card" id="routeCard">
       <h2>Calculadora</h2>
 
-      <div class="fare-controls" id="fareControls" hidden>
-        <label class="field" id="regimeField" hidden><span class="lbl">Régimen de la carrera</span>
-          <select id="regime">
-            <option value="" disabled selected>Elige el régimen aplicable</option>
-            <option value="urban">Urbana (T1 / T2)</option>
-            <option value="inter">Interurbana (T3 / T4)</option>
-          </select>
-        </label>
-        <label class="check" id="localHolidayRow" hidden><input type="checkbox" id="iLocalHoliday"><span>Es festivo local en el lugar del servicio</span></label>
-      </div>
       <div class="seg" id="modeSeg">
         <button type="button" data-mode="km" class="on">Por kilómetros</button>
         <button type="button" data-mode="dest">Buscar destino</button>
@@ -712,8 +710,8 @@
     palma: {label:"Palma (Centro)", fixedRegime:"inter"},
     aero:  {label:"Aeropuerto", fixedRegime:"inter", aptIncluded:true},
     puerto:{label:"Puerto", fixedRegime:"inter", aptIncluded:true},
-    urbana:{label:"Urbana", fixedRegime:"urban", kmOnly:true, manualHoliday:true},
-    otros: {label:"Otros municipios", kmOnly:true, manualHoliday:true}
+    urbana:{label:"Urbana", fixedRegime:"urban", kmOnly:true},
+    otros: {label:"Otros municipios", fixedRegime:"inter", kmOnly:true}
   };
 
   var SUP = {
@@ -832,8 +830,7 @@
     return base;
   }
 
-  function currentRegime(){ return ORIG[state.origin].fixedRegime || el("regime").value; }
-  function isInter(){ return currentRegime() === "inter"; }
+  function isInter(){ return ORIG[state.origin].fixedRegime === "inter"; }
 
   function currentRates(){
     return isInter() ? INTER : URBAN;
@@ -866,7 +863,7 @@
     // No marcar «Ahora» fuera del año cubierto por el calendario cargado.
     if (d.year !== "2027") return null;
     var date = d.month+"-"+d.day;
-    var local = ORIG[state.origin].manualHoliday ? el("iLocalHoliday").checked : PALMA_HOLIDAYS.has(date);
+    var local = !ORIG[state.origin].kmOnly && PALMA_HOLIDAYS.has(date);
     var h = Number(d.hour) + Number(d.minute)/60;
     return !local && !HOLIDAYS.has(date) && d.weekday !== "Sat" && d.weekday !== "Sun" && h >= (inter ? 6 : 7) && h < 21;
   }
@@ -891,15 +888,17 @@
   function render(){
     var o = ORIG[state.origin] || ORIG.palma;
     var inter = isInter(), rates = currentRates();
-    var ready = !!currentRegime();
-    el("fareControls").hidden = !o.manualHoliday && !!o.fixedRegime;
-    el("regimeField").hidden = !!o.fixedRegime;
-    el("localHolidayRow").hidden = !o.manualHoliday;
     el("tarifa5Note").hidden = state.origin !== "aero";
-    el("resultCard").hidden = !ready;
-    el("originLabel").textContent = "Origen: " + o.label;
+    originGroups.forEach(function(group){
+      var current = group.dataset.regime === o.fixedRegime;
+      group.classList.toggle("current", current);
+      group.querySelector(".origin-label").textContent = current ? o.label : "Elegir origen";
+    });
     document.querySelectorAll(".origin-option").forEach(function(b){
-      b.classList.toggle("on", b.getAttribute("data-origin") === state.origin);
+      var current = b.dataset.origin === state.origin;
+      b.classList.toggle("on", current);
+      if (current) b.setAttribute("aria-current", "true");
+      else b.removeAttribute("aria-current");
     });
 
     var kmOnly = !!o.kmOnly;
@@ -932,7 +931,7 @@
         : '<b>—</b><span>Escribe y elige un destino de la lista</span>';
     }
 
-    var calc = hasData && ready ? calcKm(km, rates, sup.total, minutes) : null;
+    var calc = hasData ? calcKm(km, rates, sup.total, minutes) : null;
     renderTiles(calc, inter);
     var b = '<thead><tr><th>Concepto</th><th>Tarifa '+(inter?3:1)+'</th><th>Tarifa '+(inter?4:2)+'</th></tr></thead><tbody>';
     b += '<tr><td>Bajada de bandera</td><td>'+eur(rates.b1)+'</td><td>'+eur(rates.b2)+'</td></tr>';
@@ -993,39 +992,49 @@
     renderTable();
   }
 
-  // Menú desplegable de origen
-  el("originTrigger").addEventListener("click", function(ev){
-    ev.stopPropagation();
-    var open = !el("originPicker").classList.contains("open");
-    el("originPicker").classList.toggle("open", open);
-    el("originTrigger").setAttribute("aria-expanded", String(open));
-  });
-
-  document.querySelectorAll(".origin-option").forEach(function(btn){
-    btn.addEventListener("click", function(){
-      var origin = btn.getAttribute("data-origin");
-      if (origin !== state.origin) {
-        state.origin = origin;
-        el("regime").value = "";
-        el("iApt").checked = false;
-        el("iLocalHoliday").checked = false;
-      }
-      if (ORIG[state.origin].kmOnly) {
-        state.mode = "km";
-        el("suggest").classList.remove("open");
-      }
-      el("originPicker").classList.remove("open");
-      el("originTrigger").setAttribute("aria-expanded", "false");
-      render();
-      renderTable();
+  // Menús de origen: solo uno puede estar abierto.
+  var originPicker = el("originPicker");
+  var originGroups = originPicker.querySelectorAll(".origin-group");
+  function openOriginMenu(openGroup){
+    originGroups.forEach(function(group){
+      var open = group === openGroup;
+      group.querySelector(".origin-trigger").setAttribute("aria-expanded", String(open));
+      group.querySelector(".origin-menu").hidden = !open;
     });
-  });
-
-  document.addEventListener("click", function(ev){
-    if (!ev.target.closest("#originPicker")) {
-      el("originPicker").classList.remove("open");
-      el("originTrigger").setAttribute("aria-expanded", "false");
+  }
+  originPicker.addEventListener("click", function(ev){
+    var trigger = ev.target.closest(".origin-trigger");
+    if (trigger) {
+      openOriginMenu(trigger.getAttribute("aria-expanded") === "true" ? null : trigger.closest(".origin-group"));
+      return;
     }
+    var option = ev.target.closest(".origin-option");
+    if (!option) return;
+    if (option.dataset.origin !== state.origin) {
+      state.origin = option.dataset.origin;
+      el("iApt").checked = false;
+    }
+    if (ORIG[state.origin].kmOnly) {
+      state.mode = "km";
+      el("suggest").classList.remove("open");
+    }
+    openOriginMenu(null);
+    render();
+    renderTable();
+    option.closest(".origin-group").querySelector(".origin-trigger").focus();
+  });
+  originPicker.addEventListener("keydown", function(ev){
+    var trigger = originPicker.querySelector('.origin-trigger[aria-expanded="true"]');
+    if (ev.key === "Escape" && trigger) {
+      openOriginMenu(null);
+      trigger.focus();
+    }
+  });
+  originPicker.addEventListener("focusout", function(ev){
+    if (ev.relatedTarget && !originPicker.contains(ev.relatedTarget)) openOriginMenu(null);
+  });
+  document.addEventListener("click", function(ev){
+    if (!originPicker.contains(ev.target)) openOriginMenu(null);
     if (!ev.target.closest(".combo")) el("suggest").classList.remove("open");
   });
 
@@ -1038,7 +1047,7 @@
     });
   });
 
-  ["ikm","iPhone","iApt","iPax","iNav","iWait","regime","iLocalHoliday"].forEach(function(id){
+  ["ikm","iPhone","iApt","iPax","iNav","iWait"].forEach(function(id){
     el(id).addEventListener("input", function(){ render(); renderTable(); });
     el(id).addEventListener("change", function(){ render(); renderTable(); });
   });
